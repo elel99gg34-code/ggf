@@ -3,8 +3,9 @@ out/
 dist/
 vendor/
 src/renderer/public/ocr/
-src/renderer/public/heif/
+src/renderer/public/pdf/
 test-results/
 playwright-report/
 *.log
 .DS_Store
+build/THIRD-PARTY.txt

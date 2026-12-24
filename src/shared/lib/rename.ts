@@ -59,7 +59,8 @@ export function applyRules(input: RenameInput, index: number, rules: RenameRule[
         if (!r.find) break
         try {
           const src = r.regex ? r.find : r.find.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-          name = name.replace(new RegExp(src, r.matchCase ? 'gu' : 'giu'), r.regex ? r.to : () => r.to)
+          const re = new RegExp(src, r.matchCase ? 'gu' : 'giu')
+          name = r.regex ? name.replace(re, r.to) : name.replace(re, () => r.to)
         } catch { /* 정규식을 쓰는 중이면 그냥 둔다 */ }
         break
       case 'insert':
