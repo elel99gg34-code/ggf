@@ -1,0 +1,10 @@
+node_modules/
+out/
+dist/
+vendor/
+src/renderer/public/ocr/
+src/renderer/public/heif/
+test-results/
+playwright-report/
+*.log
+.DS_Store
