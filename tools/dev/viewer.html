@@ -1,0 +1,19 @@
+<!DOCTYPE html><meta charset="utf-8"><title>asset viewer</title><style>body{margin:0;background:#555}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/vendor/three/three.module.min.js"}}</script>
+<script type="module">
+import * as THREE from 'three'; import { GLTFLoader } from '/vendor/three/GLTFLoader.js';
+const q = new URLSearchParams(location.search); const files = q.get('f').split(',');
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(innerWidth, innerHeight); document.body.append(r.domElement);
+r.toneMapping = THREE.AgXToneMapping; r.toneMappingExposure = 1.3; r.shadowMap.enabled = true;
+const s = new THREE.Scene(); s.background = new THREE.Color(+('0x' + (q.get('bg') || '6a6f73')));
+const env = new THREE.Scene(); env.background = new THREE.Color(0x3a4048);
+for (const [x, y, z, w, h, c, i] of [[-6, 5, 5, 5, 3, 0xffe2c0, 14], [6, 3, 2, 2, 6, 0xbcd4ff, 8], [0, 8, 0, 8, 8, 0xffffff, 3], [0, 2, -8, 6, 2, 0xffffff, 6]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i), side: 2 })); m.position.set(x, y, z); m.lookAt(0, 0, 0); env.add(m); }
+const pm = new THREE.PMREMGenerator(r); s.environment = pm.fromScene(env, 0.03).texture; s.environmentIntensity = .8;
+const d = new THREE.DirectionalLight(0xfff0dd, 2.6); d.position.set(-2, 4, 4); s.add(d);
+const cam = new THREE.PerspectiveCamera(+(q.get('fov') || 28), innerWidth / innerHeight, .01, 100);
+const L = new GLTFLoader(); const gs = await Promise.all(files.map(f => L.loadAsync(f)));
+const sp = +(q.get('sp') || .95); const ry = +(q.get('ry') || 0), rx = +(q.get('rx') || 0);
+gs.forEach((g, i) => { const h = new THREE.Group(); h.add(g.scene); h.position.x = (i - (gs.length - 1) / 2) * sp; h.rotation.set(rx, ry, 0); s.add(h); });
+const p = (q.get('cam') || '0,1.1,7').split(',').map(Number), t = (q.get('at') || '0,.95,0').split(',').map(Number);
+cam.position.set(...p); cam.lookAt(...t); r.render(s, cam); r.render(s, cam); window.ready = 1; window.info = r.info.render;
+</script>
