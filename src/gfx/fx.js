@@ -40,7 +40,7 @@ void main(){ float r=length(q); if(r>1.) discard; float k=vI.x, sd=vI.z; int ty=
   float rx=vI.w; vec2 wq=vec2(q.x*cos(rx)-q.y*sin(rx),q.x*sin(rx)+q.y*cos(rx));
   vec4 n=texture2D(uNoiseT,q*.17+sd*vec2(3.1,1.7)+vec2(0.,-k*.10)); float n2=texture2D(uNoiseT,q*.36-sd*vec2(1.3,2.9)).a; float nz=n.a*.62+n2*.38;
   float sh=1.-r*.98-(nz-.48)*1.25; vec3 c; float thr, e;
-  if(ty==0){ thr=mix(.02,.98,pow(k,1.7)); e=sh-thr; if(e<0.) discard; vec3 N=normalize(vR*wq.x+vU2*wq.y+cross(vR,vU2)*sqrt(max(.05,1.-r*r))+(nz-.5)*1.1); float l=dot(N,uKeyDir); float t=smoothstep(.02,.12,l+(n2-.5)*.5); c=mix(cB,cA,t)*(uAmbUp*.9+uKeyCol*(.25+.65*t));
+  if(ty==0){ thr=mix(.02,.98,pow(k,1.7)); e=sh-thr; if(e<0.) discard; vec3 N=normalize(vR*wq.x+vU2*wq.y+cross(vR,vU2)*sqrt(max(.05,1.-r*r))+(nz-.5)*1.1); float l=dot(N,uKeyDir); float t=smoothstep(.02,.12,l+(n2-.5)*.5); c=mix(cB,cA,t)*(uAmbUp*1.25+uKeyCol*(.40+.75*t));
     for(int i=0;i<NL;i++){ vec3 L=uLP[i].xyz-vW; float d=length(L); float a=max(0.,1.-d/uLP[i].w); c+=cA*uLC[i]*a*a*(max(dot(N,L/d),0.)*.8+.2); }
     c=mix(uInkCol*.6+cB*.12,c,smoothstep(.0,.085,e)); }
   else if(ty==1){ thr=mix(.0,1.0,pow(k,1.35)); e=sh-thr; if(e<0.) discard; float t=k*1.15+(1.-sh)*.42+(nz-.5)*.55; vec3 h=cA; c=mix(vec3(3.6,3.0,1.9),h*2.6,smoothstep(.10,.34,t)); c=mix(c,h*vec3(1.1,.42,.30),smoothstep(.36,.58,t)); c=mix(c,cB*(uAmbUp+uKeyCol*.4),smoothstep(.58,.80,t)); float ed=smoothstep(.0,.07,e); c=mix(mix(c*.25,uInkCol,smoothstep(.4,.7,t)),c,ed); }

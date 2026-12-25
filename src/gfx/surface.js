@@ -56,7 +56,7 @@ export class SurfaceMaps {
         if(vB.y<1.5) a=pow(1.-r,1.2)*(.55+.9*n); else a=smoothstep(.0,.12,.16-abs(r-.8))*(.5+n);
         gl_FragColor=vec4(a*vB.z,a*vB.w,a*vC.x,0.); }`);
     // 표식: iB = (회전, 종류, 진행, 보조)  iC = rgb, a
-    this.ds = stampMesh(260, /* glsl */`
+    this.ds = stampMesh(460, /* glsl */`
       uniform sampler2D uBrushT,uNoiseT; uniform float uTime; varying vec2 q,wp,vS; varying vec4 vB,vC;
       void main(){ float r=length(q), k=vB.y, a=0.; vec4 o=vec4(0.); float px=1.3/max(vS.x,vS.y)*${(MAP_SIZE / 1024).toFixed(3)}*2.;
         vec2 pol=vec2(atan(q.x,q.y)/6.28318,r); float br=texture2D(uBrushT,vec2(pol.x*2.+vC.a*.13,r*.7)).r; float nz=texture2D(uNoiseT,wp*.05).a;
