@@ -26,7 +26,8 @@ export default defineConfig({
   renderer: {
     root: resolve(import.meta.dirname, 'src/renderer'),
     resolve: { alias: { '@shared': shared, '@': resolve(import.meta.dirname, 'src/renderer/src') } },
-    plugins: [react()],
+    // 개발 서버용 웹소켓 허용은 배포판에서 뺀다
+    plugins: [react(), { name: 'csp', apply: 'build', transformIndexHtml: (h) => h.replace(' ws://localhost:*', '') }],
     worker: { format: 'es' },
     optimizeDeps: { exclude: ['@jsquash/jpeg', '@jsquash/webp', '@jsquash/avif', '@jsquash/oxipng'] },
     build: {

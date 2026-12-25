@@ -1,0 +1,96 @@
+name: 뚝딱 설치 프로그램
+
+on:
+  push:
+    branches: [claude/brave-tesla-pl66q4]
+    paths-ignore: ['**.md', 'docs/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: installer-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: 만들기
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run dist
+      - name: 파일 지문
+        shell: pwsh
+        run: Get-FileHash dist/Ttukttak-Setup-*.exe -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } | Tee-Object dist/SHA256.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Ttukttak-Setup
+          path: |
+            dist/Ttukttak-Setup-*.exe
+            dist/SHA256.txt
+          compression-level: 0
+          if-no-files-found: error
+
+  test:
+    name: 윈도우에서 시험 (${{ matrix.part }})
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { part: 설치와 제거, specs: '' }
+          - { part: 화면 모두, specs: smoke text, workers: 2 }
+          - { part: 파일과 미디어, specs: files media av, workers: 2 }
+          - { part: 창과 단축키, specs: windows screen record shell, workers: 1 }
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      TTUK_WORKERS: ${{ matrix.workers }}
+      TTUK_SHOTS: ${{ github.workspace }}\shots
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: Ttukttak-Setup
+          path: setup
+      - name: 화면을 넘기며 설치하고 지우기
+        if: matrix.specs == ''
+        shell: pwsh
+        run: ./tests/installer/check.ps1 -Setup (Get-Item setup/*.exe) -Shots $env:TTUK_SHOTS
+      - name: 조용히 설치
+        if: matrix.specs != ''
+        shell: pwsh
+        run: |
+          Start-Process (Get-Item setup/*.exe) -ArgumentList '/S' -Wait
+          $exe = "$env:LOCALAPPDATA\Programs\ttukttak\Ttukttak.exe"
+          if (!(Test-Path $exe)) { Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Depth 1; throw '설치되지 않았어요' }
+          "TTUK_EXE=$exe" >> $env:GITHUB_ENV
+      - uses: actions/setup-node@v7
+        if: matrix.specs != ''
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+        if: matrix.specs != ''
+      - name: 설치한 앱 시험
+        if: matrix.specs != ''
+        run: npx playwright test -c tests/e2e/playwright.config.ts --trace off ${{ matrix.specs }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shots ${{ matrix.part }}
+          path: |
+            shots
+            test-results/**/error-context.md
+          if-no-files-found: ignore

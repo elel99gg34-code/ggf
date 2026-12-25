@@ -8,13 +8,13 @@ mkdirSync(shots, { recursive: true })
 interface Raw { call(group: string, method: string, args: unknown[]): Promise<{ ok: boolean; value?: unknown; error?: string }> }
 
 export interface Run { app: ElectronApplication; page: Page; data: string; errors: string[]; close(): Promise<void> }
-/** 빈 사용자 폴더로 앱을 띄운다. TTUK_EXE가 있으면 설치된 앱을 시험한다. */
-export async function launch(o: { data?: string; args?: string[] } = {}): Promise<Run> {
+/** 빈 사용자 폴더로 앱을 띄운다. TTUK_EXE가 있으면 설치된 앱을 시험한다. 가짜 마이크를 켜면 화면 녹화도 가짜 그림이 되므로, 녹화는 screen으로 띄운다. */
+export async function launch(o: { data?: string; args?: string[]; screen?: boolean } = {}): Promise<Run> {
   const data = o.data ?? mkdtempSync(join(tmpdir(), 'ttuk-'))
   const exe = process.env.TTUK_EXE
   const app = await _electron.launch({
     ...(exe ? { executablePath: exe } : {}),
-    args: [...(process.platform === 'linux' ? ['--no-sandbox'] : []), ...(exe ? [] : [join(__dirname, '../..')]), '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--lang=ko', ...(o.args ?? [])],
+    args: [...(process.platform === 'linux' ? ['--no-sandbox'] : []), ...(exe ? [] : [join(__dirname, '../..')]), ...(o.screen ? [] : ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream']), '--lang=ko', ...(o.args ?? [])],
     env: { ...(process.env as Record<string, string>), TTUK_TEST: '1', TTUK_DATA: data },
   })
   const errors: string[] = []

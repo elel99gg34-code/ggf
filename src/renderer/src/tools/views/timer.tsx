@@ -7,7 +7,7 @@ import { api } from '../../lib/bridge'
 import { useEvent, useNow, useSaved, useTool } from '../../lib/hooks'
 import { attempt } from '../../lib/store'
 
-const leftOf = (t: TimerItem, now: number) => (t.endsAt !== null ? Math.max(0, t.endsAt - now) : t.left)
+const leftOf = (t: TimerItem, now: number) => (t.endsAt !== null ? Math.min(t.total, Math.max(0, t.endsAt - now)) : t.left)
 const show = (ms: number) => clock(Math.ceil(ms / 1000) * 1000)
 function useTimers() {
   const [list, set] = useState<TimerItem[]>([])

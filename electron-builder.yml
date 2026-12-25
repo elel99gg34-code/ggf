@@ -1,0 +1,60 @@
+appId: app.ttukttak.toolbox
+productName: 뚝딱
+executableName: Ttukttak
+copyright: 뚝딱
+directories:
+  output: dist
+  buildResources: build
+files:
+  - out/**
+  - package.json
+  - '!node_modules/koffi/{doc,vendor,lib,cnoke.cjs,CHANGELOG.md,README.md}'
+  - '!node_modules/koffi/src/**/*.{c,cc,cpp,h,hh,hpp,S,s,asm,inc,txt}'
+asar: true
+asarUnpack:
+  - node_modules/@koromix/**
+electronLanguages: [ko, en-US]
+extraResources:
+  - from: build/THIRD-PARTY.txt
+    to: THIRD-PARTY.txt
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  onlyLoadAppFromAsar: true
+win:
+  icon: build/icon.ico
+  target:
+    - target: nsis
+      arch: [x64]
+  extraResources:
+    - from: vendor/ffmpeg/win32-x64/ffmpeg.exe
+      to: ffmpeg/ffmpeg.exe
+linux: # 개발 중에 묶은 앱을 시험할 때만 쓴다
+  target: dir
+  icon: build/icon.png
+  extraResources:
+    - from: vendor/ffmpeg/linux-x64/ffmpeg
+      to: ffmpeg/ffmpeg
+nsis:
+  oneClick: false
+  perMachine: false
+  allowElevation: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: 뚝딱
+  uninstallDisplayName: 뚝딱
+  artifactName: Ttukttak-Setup-${version}.${ext}
+  installerIcon: build/icon.ico
+  uninstallerIcon: build/icon.ico
+  installerSidebar: build/installerSidebar.bmp
+  uninstallerSidebar: build/uninstallerSidebar.bmp
+  installerHeader: build/installerHeader.bmp
+  installerLanguages: [ko_KR]
+  language: '1042'
+  displayLanguageSelector: false
+  include: build/installer.nsh
+  deleteAppDataOnUninstall: false
+  differentialPackage: false
+  packElevateHelper: false
+publish: null

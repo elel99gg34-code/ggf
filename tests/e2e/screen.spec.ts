@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
-import { existsSync, readdirSync, statSync } from 'node:fs'
+import { existsSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { call, gone, open, other, saveTo, seg, shot, shots, start, type Run } from './app'
+import { call, gone, open, other, saveTo, shot, shots, start, type Run } from './app'
 
 let r: Run
 let dir: string
@@ -41,6 +41,7 @@ test('영역을 끌어 찍고, 그려 넣고, 저장한다', async () => {
   await expect.poll(() => existsSync(png) && statSync(png).size).toBeGreaterThan(1000)
   await v.getByRole('button', { name: '편집 닫기' }).click()
   await expect(v.locator('.shot')).toHaveCount(1)
+  await expect.poll(() => v.locator('.shot img').evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth)).toBe(400)
   await shot(r, 's-capture')
 })
 
@@ -72,28 +73,6 @@ test('화면을 고정하고, 색을 뽑고, 길이를 잰다', async () => {
   await expect(m.locator('.measured')).toContainText('320px')
   await expect(m.locator('.measured')).toContainText('180px')
   await shot(r, 's-measure')
-})
-
-test('영역을 녹화해 MP4로 저장한다', async () => {
-  const v = await open(r, 'recorder')
-  await seg(v, '바로')
-  await v.getByLabel('PC 소리').uncheck()
-  await v.getByRole('button', { name: '영역 고르고 녹화' }).click()
-  const o = await other(r, 'overlay')
-  await o.waitForFunction(() => (document.querySelector('#view') as HTMLCanvasElement).width > 400)
-  await o.mouse.move(100, 100); await o.mouse.down(); await o.mouse.move(741, 460, { steps: 4 }); await o.mouse.up()
-  const bar = await other(r, 'recbar')
-  await expect(bar.locator('output')).toHaveText(/00:0[1-9]/, { timeout: 15_000 })
-  await bar.waitForTimeout(1200)
-  await bar.screenshot({ path: join(shots, 's-recbar.png') })
-  await bar.locator('#stop').click()
-  await expect(v.locator('.done')).toContainText('녹화를 저장했어요', { timeout: 40_000 })
-  await shot(r, 's-recorder')
-  const f = readdirSync(join(dir, 'out'), { recursive: true }).map(String).find((x) => x.endsWith('.mp4'))!
-  const info = await call<{ duration: number; video?: { w: number; h: number } }>(r, 'media.probe', join(dir, 'out', f))
-  expect(info.video).toMatchObject({ w: 640, h: 360 })
-  expect(info.duration).toBeGreaterThan(1.5); expect(info.duration).toBeLessThan(8)
-  expect(statSync(join(dir, 'out', f)).size).toBeGreaterThan(2000)
 })
 
 test('실행기로 셈하고 도구를 연다', async () => {

@@ -13,7 +13,7 @@
     "build": "npm run assets && electron-vite build",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
-    "e2e": "playwright test -c tests/e2e/playwright.config.ts",
+    "e2e": "playwright test -c tests/e2e/playwright.config.ts --trace off --grep-invert \"(record|windows).spec\" && playwright test -c tests/e2e/playwright.config.ts --trace off --workers 1 record windows",
     "dist": "npm run build && npm run ffmpeg -- win32-x64 && electron-builder --win --x64 --publish never"
   },
   "dependencies": {
