@@ -23,6 +23,13 @@ export async function freePath(path: string): Promise<string> {
     if (!(await exists(p))) return p
   }
 }
+/** 비어 있는 이름을 찾아 쓴다. 여러 파일을 한꺼번에 저장해도 서로 덮어쓰지 않는다. */
+async function writeFree(path: string, data: Uint8Array | string): Promise<string> {
+  for (;;) {
+    const p = await freePath(path)
+    try { await writeFile(p, data, { flag: 'wx' }); return p } catch (e) { if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e }
+  }
+}
 export async function saveFolder(sub: string) {
   const dir = join(settings.get().saveDir, sub)
   await mkdir(dir, { recursive: true })
@@ -131,21 +138,18 @@ export const files = {
   },
   async save(opts: { name: string; data: Uint8Array | string; ask?: boolean; sub?: string; dir?: string }): Promise<string | null> {
     const name = safeName(opts.name)
-    let path: string
     if (opts.ask) {
       const ext = extname(name).slice(1)
       const r = await dialog.showSaveDialog(callerWindow(), { defaultPath: join(await saveFolder(opts.sub ?? ''), name), filters: ext ? [{ name: ext.toUpperCase(), extensions: [ext] }, { name: '모든 파일', extensions: ['*'] }] : undefined })
       if (r.canceled || !r.filePath) return null
-      path = r.filePath
-    } else path = await freePath(join(opts.dir ?? (await saveFolder(opts.sub ?? '')), name))
-    await writeFile(path, opts.data)
-    return path
+      await writeFile(r.filePath, opts.data)
+      return r.filePath
+    }
+    return writeFree(join(opts.dir ?? (await saveFolder(opts.sub ?? '')), name), opts.data)
   },
   /** 원본과 같은 폴더에 새 이름으로 저장 */
   async saveBeside(source: string, name: string, data: Uint8Array): Promise<string> {
-    const path = await freePath(join(dirname(source), safeName(name)))
-    await writeFile(path, data)
-    return path
+    return writeFree(join(dirname(source), safeName(name)), data)
   },
   reveal: async (path: string) => { if ((await stat(path).catch(() => null))?.isDirectory()) await shell.openPath(path); else shell.showItemInFolder(path) },
   open: async (path: string) => { const err = await shell.openPath(path); if (err) throw new UserError('열 수 있는 프로그램이 없거나 파일이 없어요') },

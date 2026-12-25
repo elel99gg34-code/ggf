@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { makeImage, open, pickFiles, saveTo, seg, shot, start, type Run } from './app'
 
@@ -47,6 +47,29 @@ test('사진을 형식마다 바꾸고 용량을 맞춘다', async () => {
 })
 
 let pdf = ''
+test('아이폰 사진(HEIC)을 JPG로 바꾼다', async () => {
+  const d = join(dir, 'heic'); mkdirSync(d)
+  copyFileSync(join(__dirname, 'fixtures/half.heic'), join(d, 'IMG_0001.heic'))
+  const v = await open(r, 'image')
+  await v.getByRole('button', { name: '비우기' }).click()
+  await pickFiles(r, [d])
+  await v.getByText('그림을 놓거나 붙여 넣으세요').click()
+  await expect(v.locator('.cmp-box img')).toHaveCount(2, { timeout: 30_000 })
+  await v.getByLabel('형식').selectOption({ label: 'JPG (사진)' })
+  await v.getByLabel('이 크기보다 작게').uncheck()
+  await v.getByRole('button', { name: /장 바꾸기/ }).click()
+  await expect(v.locator('.done')).toBeVisible({ timeout: 40_000 })
+  await shot(r, 'm-heic')
+  const jpg = files(d).find((f) => f.endsWith('.jpg'))!
+  // 왼쪽은 빨강, 오른쪽은 남색
+  const got = await r.page.evaluate(async (b64) => {
+    const b = await createImageBitmap(new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))]))
+    const g = new OffscreenCanvas(b.width, b.height).getContext('2d')!; g.drawImage(b, 0, 0)
+    return { size: [b.width, b.height], left: [...g.getImageData(100, 240, 1, 1).data].slice(0, 3), right: [...g.getImageData(540, 240, 1, 1).data].slice(0, 3) }
+  }, readFileSync(join(d, jpg)).toString('base64'))
+  expect(got.size).toEqual([640, 480])
+  for (const [k, want] of [['left', [0xe6, 0x39, 0x46]], ['right', [0x1d, 0x35, 0x57]]] as const) want.forEach((c, i) => expect(Math.abs(got[k][i] - c), `${k} ${got[k]}`).toBeLessThan(14))
+})
 test('그림으로 PDF를 만들고 쪽을 고쳐 저장하고 나눈다', async () => {
   const d = join(dir, 'pdf'); mkdirSync(d)
   const list = []

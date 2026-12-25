@@ -127,9 +127,9 @@ test('자동 시작과 오른쪽 클릭 메뉴를 등록하고 지운다', async
   test.skip(!process.env.TTUK_EXE, '설치한 앱에서만')
   const RUN = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'
   await call(r, 'app.set', { launchAtLogin: true })
-  expect(reg('query', RUN, '/v', 'app.ttukttak.toolbox')).toContain('--hidden')
+  expect(reg('query', RUN, '/v', '뚝딱')).toContain('--hidden')
   await call(r, 'app.set', { launchAtLogin: false })
-  expect(reg('query', RUN, '/v', 'app.ttukttak.toolbox')).toBe('')
+  expect(reg('query', RUN, '/v', '뚝딱')).toBe('')
   const KEY = 'HKCU\\Software\\Classes\\*\\shell\\Ttukttak\\command'
   await call(r, 'system.setContextMenu', false); expect(reg('query', KEY)).toBe(''); expect(await call(r, 'system.contextMenu')).toBe(false)
   await call(r, 'system.setContextMenu', true); expect(reg('query', KEY)).toContain('Ttukttak.exe" "%1"'); expect(await call(r, 'system.contextMenu')).toBe(true)

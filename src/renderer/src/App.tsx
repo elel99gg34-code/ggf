@@ -4,6 +4,7 @@ import { memo, Suspense, useEffect, useRef, useState, type ReactNode } from 'rea
 import { toolById } from '@shared/tools'
 import type { MainApi } from '../../main/api'
 import { Confirmer, cx, IconBtn, Kbd, pathsOf, ToolIcon, Toasts } from './kit'
+import { api } from './lib/bridge'
 import { ToolCtx } from './lib/hooks'
 import { closeTool, openTool, toggleFavorite, useApp } from './lib/store'
 import { DropSheet } from './pages/DropSheet'
@@ -74,6 +75,7 @@ export function App({ info }: { info: AppInfo }) {
     window.addEventListener('dragenter', enter); window.addEventListener('dragleave', leave); window.addEventListener('dragover', over); window.addEventListener('drop', drop, false); window.addEventListener('drop', end, true); window.addEventListener('keydown', key)
     return () => { window.removeEventListener('dragenter', enter); window.removeEventListener('dragleave', leave); window.removeEventListener('dragover', over); window.removeEventListener('drop', drop, false); window.removeEventListener('drop', end, true); window.removeEventListener('keydown', key) }
   }, [])
+  useEffect(() => { void api.app.titleBar(view === 'home') }, [view === 'home'])
   if (!settings) return null
   return (
     <div className="app">

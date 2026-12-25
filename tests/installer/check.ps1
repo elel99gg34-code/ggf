@@ -44,6 +44,11 @@ Until '설치 프로그램이 끝난다' { $p.Refresh(); $p.HasExited } 30
 Until '뚝딱이 켜진다' { Get-Process Ttukttak -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0 } 40
 Start-Sleep 4
 Shot '첫 실행'
+Next (Get-Process Ttukttak | Where-Object MainWindowHandle -ne 0 | Select-Object -First 1)
+Start-Sleep 1
+Shot '처음 화면'
+$run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+Check '시작하기를 누르면 자동 시작이 켜진다' ((Get-Item $run).GetValue('뚝딱') -match '--hidden')
 
 Check '바탕화면 바로가기' (Test-Path $desktop)
 Check '시작 메뉴 바로가기' (Test-Path $start)
@@ -68,13 +73,29 @@ Check '설정은 그대로 둔다' (Test-Path $note)
 Check '오른쪽 클릭 메뉴가 남아 있다' (Test-Path -LiteralPath $menu)
 
 # ── 자동 시작을 켜 둔 채로 지우기 ──
-$run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
-New-ItemProperty $run -Name 'app.ttukttak.toolbox' -Value "`"$exe`" --hidden" -Force | Out-Null
+New-ItemProperty $run -Name '뚝딱' -Value "`"$exe`" --hidden" -Force | Out-Null
 $un = $app.UninstallString -replace '^"([^"]+)".*', '$1'
-Start-Process $un -ArgumentList '/S', '/currentuser' -Wait
+Start-Process $un -ArgumentList '/currentuser'
+# 지우는 프로그램은 자기 자신을 임시 폴더에 복사해 다시 켜진다
+function Remover { Get-Process | Where-Object { $_.ProcessName -match '^(Un_|Uninstall)' -and $_.MainWindowHandle -ne 0 } | Select-Object -First 1 }
+Until '지우는 창이 뜬다' { $null -ne (Remover) } 30
+Start-Sleep 2
+Shot '지우기'; Next (Remover)
+Start-Sleep 3
+Shot '지우기 물음'; Next (Remover) # 기본은 [아니요]
 Until '프로그램 파일이 사라진다' { -not (Test-Path $exe) } 60
+Until '설치 폴더가 남지 않는다' { -not (Test-Path (Split-Path $exe)) } 20
 Until '시작 메뉴에서 사라진다' { -not (Test-Path $start) } 20
 Check '오른쪽 클릭 메뉴가 사라진다' (-not (Test-Path -LiteralPath $menu) -and -not (Test-Path -LiteralPath $dirMenu))
-Check '자동 시작이 사라진다' ($null -eq (Get-Item $run).GetValue('app.ttukttak.toolbox'))
-Check '메모와 설정은 묻지 않고 지우지 않는다' (Test-Path $note)
+Check '자동 시작이 사라진다' ($null -eq (Get-Item $run).GetValue('뚝딱'))
+Check '[아니요]를 고르면 메모와 설정이 남는다' (Test-Path $note)
+Start-Sleep 2
+Shot '지우기 끝'; Next (Remover)
+
+# ── 묻지 않는 설치와 제거 ──
+Start-Process $Setup -ArgumentList '/S' -Wait
+Check '조용히 다시 설치된다' ((Test-Path $exe) -and (Test-Path $desktop) -and (Test-Path -LiteralPath $menu))
+Start-Process $un -ArgumentList '/S', '/currentuser' -Wait
+Until '조용히 지워진다' { -not (Test-Path $exe) -and -not (Test-Path $desktop) } 60
+Check '조용히 지울 때는 메모와 설정을 남긴다' (Test-Path $note)
 Write-Host '설치와 제거를 모두 확인했어요'

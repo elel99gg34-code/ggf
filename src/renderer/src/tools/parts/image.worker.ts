@@ -29,7 +29,7 @@ function draw(src: ImageBitmap, sx: number, sy: number, sw: number, sh: number, 
 }
 function hasAlpha(d: ImageData) { for (let i = 3; i < d.data.length; i += 4) if (d.data[i] < 255) return true; return false }
 
-async function encode(d: ImageData, c: OffscreenCanvas, format: ImageJob['format'], q: number): Promise<ArrayBuffer> {
+async function encode(d: ImageData, c: OffscreenCanvas, format: ImageJob['format'], q: number, fast = false): Promise<ArrayBuffer> {
   switch (format) {
     case 'jpg': return (await import('@jsquash/jpeg/encode.js')).default(d, { quality: q, chroma_subsample: q >= 90 ? 1 : 2 })
     case 'webp': return (await import('@jsquash/webp/encode.js')).default(d, q >= 100 ? { lossless: 1, quality: 80 } : { quality: q, method: 5, use_sharp_yuv: 1 })
@@ -37,7 +37,8 @@ async function encode(d: ImageData, c: OffscreenCanvas, format: ImageJob['format
     case 'ico': return ico(c)
     default: {
       const raw = await (await c.convertToBlob({ type: 'image/png' })).arrayBuffer()
-      const small = await (await import('@jsquash/oxipng/optimise.js')).default(raw, { level: d.width * d.height > 8e6 ? 1 : 2, optimiseAlpha: true })
+      if (fast) return raw
+      const small = await (await import('@jsquash/oxipng/optimise.js')).default(raw, { level: d.width * d.height > 5e5 ? 1 : 2, optimiseAlpha: true })
       return small.byteLength < raw.byteLength ? small : raw
     }
   }
@@ -102,7 +103,7 @@ async function run(j: ImageJob): Promise<ImageOut> {
   let quality = j.quality
   const shot = () => one.g.getImageData(0, 0, one.c.width, one.c.height)
   let data = shot()
-  let buf = await encode(data, one.c, j.format, quality)
+  let buf = await encode(data, one.c, j.format, quality, j.fast)
   const limit = j.targetKB ? j.targetKB * 1024 : 0
   let missed = false
   if (limit && lossy && buf.byteLength > limit) {

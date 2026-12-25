@@ -4,7 +4,7 @@
 !define TT_MENU_DIR "Software\Classes\Directory\shell\Ttukttak"
 !define TT_RUN "Software\Microsoft\Windows\CurrentVersion\Run"
 !define TT_RUN_OK "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"
-!define TT_RUN_NAME "app.ttukttak.toolbox"
+!define TT_RUN_NAME "뚝딱"
 
 !macro customHeader
   SetFont /LANG=1042 "맑은 고딕" 9
@@ -26,6 +26,14 @@
     !define MUI_WELCOMEPAGE_TITLE "뚝딱을 설치할게요"
     !define MUI_WELCOMEPAGE_TEXT "캡처, 파일 정리, PDF, 동영상, 계산, 메모까지 도구 49개를 프로그램 하나에 담았어요.$\r$\n$\r$\n관리자 권한 없이 이 계정에만 설치하고, 언제든 윈도우 설정의 앱 목록에서 지울 수 있어요.$\r$\n$\r$\n계속하려면 [다음]을 누르세요."
     !insertmacro MUI_PAGE_WELCOME
+    ; 기본 문구는 '뚝딱(을)를'처럼 나와서 바꿔 쓴다
+    !define MUI_PAGE_HEADER_TEXT "설치할 곳"
+    !define MUI_PAGE_HEADER_SUBTEXT "뚝딱을 어디에 둘지 골라 주세요."
+    !define MUI_DIRECTORYPAGE_TEXT_TOP "아래 폴더에 설치해요. 다른 곳에 두려면 [찾아보기]를 누르세요."
+    !define MUI_DIRECTORYPAGE_TEXT_DESTINATION "설치할 폴더"
+    !define MUI_FINISHPAGE_TITLE "다 됐어요"
+    !define MUI_FINISHPAGE_TEXT "뚝딱을 설치했어요. 언제든 시작 메뉴에서 '뚝딱'을 찾아 열 수 있어요."
+    !define MUI_FINISHPAGE_RUN_TEXT "뚝딱 열기"
   !macroend
 
   !macro customInit
@@ -68,6 +76,10 @@
       ${NSD_GetState} $ttDesktopBox $ttDesktop
       ${NSD_GetState} $ttMenuBox $ttMenu
     FunctionEnd
+    !define MUI_PAGE_HEADER_TEXT "설치하는 중"
+    !define MUI_PAGE_HEADER_SUBTEXT "파일을 옮기고 있어요. 잠시만 기다려 주세요."
+    !define MUI_INSTFILESPAGE_FINISHHEADER_TEXT "다 됐어요"
+    !define MUI_INSTFILESPAGE_FINISHHEADER_SUBTEXT "뚝딱을 설치했어요."
   !macroend
 
   !macro customInstall
@@ -88,6 +100,18 @@
     ${endIf}
   !macroend
 !endif
+
+!macro customUnWelcomePage
+  !define MUI_WELCOMEPAGE_TITLE "뚝딱을 지울게요"
+  !define MUI_WELCOMEPAGE_TEXT "이 컴퓨터에서 뚝딱을 지워요. 켜져 있으면 먼저 꺼요.$\r$\n$\r$\n메모와 설정을 남길지는 지우는 동안 물어볼게요. 뚝딱으로 만든 파일은 그대로 남아요."
+  !insertmacro MUI_UNPAGE_WELCOME
+  !define MUI_PAGE_HEADER_TEXT "지우는 중"
+  !define MUI_PAGE_HEADER_SUBTEXT "뚝딱을 지우고 있어요. 잠시만 기다려 주세요."
+  !define MUI_INSTFILESPAGE_FINISHHEADER_TEXT "다 지웠어요"
+  !define MUI_INSTFILESPAGE_FINISHHEADER_SUBTEXT "뚝딱을 지웠어요."
+  !define MUI_FINISHPAGE_TITLE "다 지웠어요"
+  !define MUI_FINISHPAGE_TEXT "뚝딱을 지웠어요. 그동안 써 주셔서 고마워요."
+!macroend
 
 !macro customUnInstall
   ${ifNot} ${isUpdated}

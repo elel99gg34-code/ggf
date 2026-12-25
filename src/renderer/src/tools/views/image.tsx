@@ -7,7 +7,7 @@ import { Bench, Button, cx, Done, Drop, Empty, Field, Group, IconBtn, Num, Progr
 import { api, AppError } from '../../lib/bridge'
 import { useJob, useObjectUrl, usePaste, usePayload, useSaved } from '../../lib/hooks'
 import { attempt, toast } from '../../lib/store'
-import { decode, encodeImage, MIME, readImage, stopImages, type ImageFormat, type ImageOut, type Resize } from '../parts/image'
+import { decode, encodeImage, LANES, MIME, readImage, stopImages, type ImageFormat, type ImageOut, type Resize } from '../parts/image'
 import { FileThumb } from '../parts/thumb'
 
 interface Item extends FileInfo { rotate: number; blob?: Blob }
@@ -53,7 +53,7 @@ export default function ImageTool() {
       try {
         const [r, original] = await Promise.all([convert(cur), load(cur)])
         // 원본도 같은 모양으로 잘라야 나란히 견줄 수 있다
-        const full = await encodeImage({ bitmap: original, format: 'png', quality: 100, resize: { ...o.resize, ...(o.resize.mode === 'exact' ? {} : { mode: 'long', value: 1600 }) } as Resize, rotate: cur.rotate, background: o.bg, targetKB: 0 })
+        const full = await encodeImage({ bitmap: original, format: 'png', quality: 100, resize: { ...o.resize, ...(o.resize.mode === 'exact' ? {} : { mode: 'long', value: 1600 }) } as Resize, rotate: cur.rotate, background: o.bg, targetKB: 0, fast: true })
         if (me === turn.current) setPrev({ before: new Blob([full.data as BlobPart], { type: 'image/png' }), out: r.out, fmt: r.format, size: cur.size })
       } catch (e) { if (me === turn.current && (e as Error).name !== 'AbortError') { setPrev(null); toast(`${cur.name}: ${(e as Error).message}`, 'bad') } } finally { if (me === turn.current) setWait(false) }
     })(), 250)
@@ -67,16 +67,22 @@ export default function ImageTool() {
     stop.current = false
     const sum = { count: 0, before: 0, after: 0, path: '', missed: 0 }
     const failed: string[] = []
-    for (const [k, i] of items.entries()) {
-      if (stop.current) break
-      job.report({ ratio: k / items.length, text: i.name })
-      try {
-        const { format, out } = await convert(i)
-        const name = `${stem(i.name)}${o.where === 'beside' && extName(i.name) === format ? '_변환' : ''}.${format}`
-        const path = o.where === 'beside' && !i.blob ? await api.files.saveBeside(i.path, name, out.data) : (await api.files.save({ name, data: out.data, sub: '이미지' }))!
-        sum.count++; sum.before += i.size; sum.after += out.data.length; sum.path = path; if (out.missed) sum.missed++
-      } catch (e) { if ((e as Error).name === 'AbortError' || (e instanceof AppError && e.aborted)) break; failed.push(i.name) }
+    const queue = [...items]
+    let k = 0
+    stopImages() // 돌고 있던 미리보기는 그만두고 자리를 비운다
+    const lane = async () => {
+      for (let i = queue.shift(); i && !stop.current; i = queue.shift()) {
+        try {
+          const { format, out } = await convert(i)
+          const name = `${stem(i.name)}${o.where === 'beside' && extName(i.name) === format ? '_변환' : ''}.${format}`
+          const path = o.where === 'beside' && !i.blob ? await api.files.saveBeside(i.path, name, out.data) : (await api.files.save({ name, data: out.data, sub: '이미지' }))!
+          sum.count++; sum.before += i.size; sum.after += out.data.length; sum.path = path; if (out.missed) sum.missed++
+        } catch (e) { if ((e as Error).name === 'AbortError' || (e instanceof AppError && e.aborted)) return; failed.push(i.name) }
+        job.report({ ratio: ++k / items.length, text: `${num(k)} / ${num(items.length)}장` })
+      }
     }
+    job.report({ ratio: 0, text: `0 / ${num(items.length)}장` })
+    await Promise.all(Array.from({ length: Math.min(LANES, items.length) }, lane))
     if (sum.count) setDone(sum)
     if (failed.length) toast(`${num(failed.length)}개는 바꾸지 못했어요: ${failed.slice(0, 2).join(', ')}`, 'bad')
   })

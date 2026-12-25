@@ -14,11 +14,11 @@ import { system } from './services/system'
 import { alarms, notes, settings, snippets } from './settings'
 import { ACTIONS, failedHotkeys, hideLauncher, refreshTray, registerHotkeys } from './shell'
 import { newId } from './store'
-import { makeWindow, openTool, rendererReady, setQuitting } from './windows'
+import { makeWindow, openTool, rendererReady, setQuitting, setTitleBar } from './windows'
 
 function applySettings(next: Settings, prev?: Settings) {
   nativeTheme.themeSource = next.theme
-  if (app.isPackaged && prev?.launchAtLogin !== next.launchAtLogin) app.setLoginItemSettings({ openAtLogin: next.launchAtLogin, args: ['--hidden'] })
+  if (app.isPackaged && prev?.launchAtLogin !== next.launchAtLogin) app.setLoginItemSettings({ openAtLogin: next.launchAtLogin, args: ['--hidden'], name: '뚝딱' })
   if (!prev || prev.clipboard.enabled !== next.clipboard.enabled) void watchClipboard()
   if (!prev || JSON.stringify(prev.hotkeys) !== JSON.stringify(next.hotkeys)) registerHotkeys()
   refreshTray()
@@ -28,6 +28,7 @@ export const initSettings = () => applySettings(settings.get(), undefined)
 const appApi = {
   info: () => ({ version: app.getVersion(), platform: process.platform, packaged: app.isPackaged, electron: process.versions.electron, chrome: process.versions.chrome, data: app.getPath('userData') }),
   ready: () => rendererReady(),
+  titleBar: (onMat: boolean) => setTitleBar(onMat),
   settings: () => settings.get(),
   set(patch: Partial<Settings>) {
     const prev = settings.get()

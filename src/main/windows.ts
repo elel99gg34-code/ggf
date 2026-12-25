@@ -33,8 +33,11 @@ let ready = false
 export const mainWindow = () => main
 export const setQuitting = () => { quitting = true }
 
-const bar = () => (nativeTheme.shouldUseDarkColors ? { color: '#141a17', symbolColor: '#dfe7e2', height: 44 } : { color: '#eef2ef', symbolColor: '#1d2a24', height: 44 })
+// 창 버튼은 투명하게 얹고, 뒤에 깔린 색에 맞춰 기호 색만 바꾼다. 처음 화면 위쪽은 늘 진한 초록이다.
+let onMat = true
+const bar = () => ({ color: '#00000000', symbolColor: onMat || nativeTheme.shouldUseDarkColors ? '#eef5f1' : '#1d2a24', height: 44 })
 export const refreshTitleBar = () => { if (process.platform === 'win32') main?.setTitleBarOverlay(bar()) }
+export function setTitleBar(mat: boolean) { onMat = mat; refreshTitleBar() }
 
 export function createMain(show = true) {
   if (main) { if (show) showMain(); return main }
