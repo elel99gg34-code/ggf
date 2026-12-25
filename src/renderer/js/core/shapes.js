@@ -291,7 +291,7 @@ export const SHAPES = {
 
   bubble: { name: '둥근 말풍선', p: { r: 0.35, tail: 0.25, th: 0.2, tw: 0.16, lean: -0.5 }, params: ['r', 'tail', 'th'], ratio: 1.45, path: bubblePath },
   bubbleoval: { name: '타원 말풍선', p: { tail: 0.25, th: 0.18 }, params: ['tail', 'th'], ratio: 1.35, path: ovalBubble },
-  bubblethink: { name: '생각 말풍선', ratio: 1.3, path: (w, h) => unitOnce('cloud', () => CLOUD)(w, h * 0.78) + ellipsePath(w * 0.2, h * 0.79, w * 0.13, h * 0.12) + ellipsePath(w * 0.1, h * 0.92, w * 0.075, h * 0.08) },
+  bubblethink: { name: '생각 말풍선', ratio: 1.3, path: (w, h) => unitOnce('cloud', () => CLOUD)(w, h * 0.75) + ellipsePath(w * 0.2, h * 0.79, w * 0.13, h * 0.12) + ellipsePath(w * 0.1, h * 0.92, w * 0.075, h * 0.08) },
   bubbleshout: { name: '외침 말풍선', ratio: 1.4, path: (w, h) => unitOnce('shout', () => {
     const r = rng(11); const n = 15; const pts = [];
     for (let i = 0; i < n * 2; i++) {
@@ -301,7 +301,7 @@ export const SHAPES = {
     }
     return `M${pts.map((p) => p.map((v) => v.toFixed(3)).join(' ')).join('L')}Z`;
   })(w, h) },
-  bubblecloud: { name: '구름 말풍선', ratio: 1.3, path: (w, h) => `${unitOnce('cloud', () => CLOUD)(w, h * 0.84)}M${pt(w * 0.24, h * 0.78)}L${pt(w * 0.42, h * 0.8)}L${pt(w * 0.16, h)}Z` },
+  bubblecloud: { name: '구름 말풍선', ratio: 1.3, path: (w, h) => unitOnce('bubblecloud', () => `${CLOUD.slice(0, -1)}L45 82L13 101L27 82Z`)(w, h) }, // 꼬리를 바닥 선에 이어 그려야 테두리가 안쪽에 비치지 않는다
   chat: { name: '채팅 말풍선', p: { r: 0.6 }, params: ['r'], ratio: 1.9, path: (w, h, p) => {
     const k = Math.min(p.r * h * 0.5, w / 2, h / 2); const t = h * 0.16; const a = `A${pt(k, k)} 0 0 1 `;
     return `M${pt(t + k, 0)}L${pt(w - k, 0)}${a}${pt(w, k)}L${pt(w, h - k)}${a}${pt(w - k, h)}L${pt(t + k, h)}Q${pt(t + k * 0.5, h)} ${pt(t + k * 0.35, h * 0.95)}Q${pt(t * 0.7, h)} ${pt(0, h)}Q${pt(t, h * 0.9)} ${pt(t, h - k)}L${pt(t, k)}${a}${pt(t + k, 0)}Z`;
