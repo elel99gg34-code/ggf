@@ -50,6 +50,7 @@ Check '창을 닫으면 다 꺼진다' (CloseGame)
 function Round($n, $at) { $env:GWISEON_QUERY = '?dev'; [void](Start-Process "$at\Gwiseon.exe" '--remote-debugging-port=9333' -PassThru); Remove-Item Env:GWISEON_QUERY; node desktop/test/try.mjs $n $shots; Check "게임 시험 $n" ($LASTEXITCODE -eq 0) }
 Round 1 $dir; Check '끝내기 단추로 꺼진다' ([bool](WaitFor 20 { if (-not (Game)) { $true } }))
 Round 2 $dir; Check '싸우다 창을 닫아도 다 꺼진다' (CloseGame); Game | Stop-Process -Force -ErrorAction SilentlyContinue
+$q = Start-Process $Setup '/S' -PassThru -Wait; Check '깔린 위에 덮어 깔린다' ($q.ExitCode -eq 0 -and (Test-Path "$dir\Gwiseon.exe")) "나온 값 $($q.ExitCode)"
 
 '== 지우기'
 Set-Content "$dir\남의파일.txt" 'x'; Start-Process "$dir\Uninstall.exe" '/S' -Wait; [void](WaitFor 40 { if (-not (Test-Path "$dir\Gwiseon.exe")) { $true } }); Start-Sleep 2

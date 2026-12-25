@@ -26,7 +26,7 @@ python3 -m http.server 8000
 cd desktop && npm install && npm run dist
 ```
 
-`desktop/out/Gwiseon-Setup-1.0.0.exe` 가 나온다. 저장소에 올리면 깃허브가 같은 파일을 만들어 진짜 윈도우에서 깔고, 켜고, 지워 본다(`.github/workflows/gwiseon-windows.yml`).
+`desktop/out/Gwiseon-Setup-1.0.1.exe` 가 나온다. 저장소에 올리면 깃허브가 같은 파일을 만들어 진짜 윈도우에서 깔고, 켜고, 지워 본다(`.github/workflows/gwiseon-windows.yml`).
 
 - F11 또는 Alt+Enter: 전체 화면과 창을 오간다. 마지막에 쓴 쪽을 기억한다.
 - 기록은 `%APPDATA%\Gwiseon` 에 남는다. 지울 때 기록도 지울지 묻는다.

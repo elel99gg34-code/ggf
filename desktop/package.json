@@ -1,7 +1,7 @@
 {
   "name": "gwiseon",
   "productName": "Gwiseon",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "귀선. 해를 삼킨 바다, 마지막 거북선",
   "main": "main.cjs",
   "private": true,

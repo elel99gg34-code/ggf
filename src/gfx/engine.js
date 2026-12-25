@@ -85,11 +85,12 @@ export class Engine {
         gl_FragColor=vec4(c,1.);
       }`, this.cmpU);
   }
+  // 아무리 큰 화면이라도 이만큼까지만 그리고(화소), 나머지는 마지막에 늘린다
   resize(w, h, dpr) {
-    this.vw = w; this.vh = h; this.dpr = dpr;
-    const W = Math.max(2, Math.round(w * dpr * this.scale)), H = Math.max(2, Math.round(h * dpr * this.scale));
+    this.vw = w; this.vh = h; this.dpr = dpr; const k = Math.min(1, Math.sqrt([1.1e6, 2.2e6, 3.8e6][this.q] / (w * h * dpr * dpr))), o = dpr * (this.q >= 2 ? 1 : k);
+    const W = Math.max(2, Math.round(w * dpr * k * this.scale)), H = Math.max(2, Math.round(h * dpr * k * this.scale));
     this.W = W; this.H = H;
-    this.r.setSize(Math.round(w * dpr), Math.round(h * dpr), false);
+    this.r.setSize(Math.round(w * o), Math.round(h * o), false);
     this.cam.aspect = w / h; this.cam.updateProjectionMatrix();
     if (this.main) this.main.dispose(); this.bl.forEach((t) => t.dispose()); this.bl = [];
     this.main = new THREE.WebGLRenderTarget(W, H, { ...this.hf, depthBuffer: true, samples: this.q >= 2 ? 4 : this.q === 1 ? 2 : 0 });

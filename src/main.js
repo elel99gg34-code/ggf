@@ -12,15 +12,16 @@ import { UI } from './ui/ui.js';
 import { load, save } from './core/save.js';
 import { Audio } from './audio/engine.js';
 import { desk } from './core/desk.js';
+import { card, tier } from './core/gpu.js';
 
 let gone = false;
 const $ = (i) => document.getElementById(i), bar = (k, t) => { if (gone) return; $('bbar').style.transform = `scaleX(${k})`; if (t) $('bmsg').textContent = t; }, breathe = () => new Promise((r) => setTimeout(r, 0));
 const phone = matchMedia('(pointer: coarse)').matches; const au = (G.au = new Audio({ q: 1 })); const Q = new URLSearchParams(location.search);
 
-function guess() { const m = navigator.deviceMemory || 8, c = navigator.hardwareConcurrency || 4; return phone ? (m >= 6 && c >= 6 ? 1 : 0) : c >= 6 ? 2 : 1; }
+function guess() { const m = navigator.deviceMemory || 8, c = navigator.hardwareConcurrency || 4; return phone ? (m >= 6 && c >= 6 ? 1 : 0) : Math.min(c >= 6 ? 2 : 1, tier(card())); }
 async function boot() {
   au.hire();
-  G.save = load(); const o = G.save.opt, q = Q.has('q') ? +Q.get('q') : o.q >= 0 ? o.q : guess(); bar(0.03, '먹을 가는 중'); await breathe();
+  G.save = load(); const o = G.save.opt, q = Q.has('q') ? Math.max(0, Math.min(2, Q.get('q') | 0)) : o.q >= 0 ? o.q : guess(); bar(0.03, '먹을 가는 중'); await breathe();
   const canvas = $('gl'); let E; try { E = G.E = new Engine(canvas, { quality: q }); } catch (e) { $('bmsg').textContent = desk ? '이 컴퓨터에서 3D 화면을 열지 못했다. 그래픽 드라이버를 새로 깔고 다시 켜 줘.' : '이 브라우저에서는 3D 화면(WebGL2)을 열 수 없어. 다른 브라우저로 열어 줘.'; console.error(e); return; }
   // 그래픽 장치가 끊기면(드라이버 재시작, 절전) 화면을 새로 띄운다. 세워 둔 배와 번 엽전은 남는다
   canvas.addEventListener('webglcontextlost', (e) => {
