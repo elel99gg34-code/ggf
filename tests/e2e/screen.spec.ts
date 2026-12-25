@@ -3,6 +3,7 @@ import { existsSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { call, gone, open, other, saveTo, shot, shots, start, type Run } from './app'
 
+const K = Number(process.env.TTUK_SCALE ?? 1) // 화면 배율
 let r: Run
 let dir: string
 test.beforeAll(async () => { ({ r, dir } = await start()) })
@@ -23,7 +24,7 @@ test('영역을 끌어 찍고, 그려 넣고, 저장한다', async () => {
   await gone(r, 'overlay')
   const cv = v.getByLabel('그려 넣을 그림')
   await expect(cv).toBeVisible()
-  expect(await cv.evaluate((c: HTMLCanvasElement) => [c.width, c.height])).toEqual([400, 270])
+  expect(await cv.evaluate((c: HTMLCanvasElement) => [c.width, c.height])).toEqual([400 * K, 270 * K])
   const b = (await cv.boundingBox())!
   const drag = async (tool: string, x1: number, y1: number, x2: number, y2: number) => { await v.locator('.ed-tools').getByRole('button', { name: tool }).click(); await r.page.mouse.move(b.x + x1, b.y + y1); await r.page.mouse.down(); await r.page.mouse.move(b.x + x2, b.y + y2, { steps: 6 }); await r.page.mouse.up() }
   await drag('화살표', 40, 40, 160, 110)
@@ -41,7 +42,7 @@ test('영역을 끌어 찍고, 그려 넣고, 저장한다', async () => {
   await expect.poll(() => existsSync(png) && statSync(png).size).toBeGreaterThan(1000)
   await v.getByRole('button', { name: '편집 닫기' }).click()
   await expect(v.locator('.shot')).toHaveCount(1)
-  await expect.poll(() => v.locator('.shot img').evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth)).toBe(400)
+  await expect.poll(() => v.locator('.shot img').evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth)).toBe(400 * K)
   await shot(r, 's-capture')
 })
 
@@ -70,8 +71,8 @@ test('화면을 고정하고, 색을 뽑고, 길이를 잰다', async () => {
   await o.mouse.move(100, 100); await o.mouse.down(); await o.mouse.move(420, 280, { steps: 4 }); await o.mouse.up()
   await o.keyboard.press('Escape').catch(() => {}) // 누르는 순간 창이 닫힌다
   await gone(r, 'overlay')
-  await expect(m.locator('.measured')).toContainText('320px')
-  await expect(m.locator('.measured')).toContainText('180px')
+  await expect(m.locator('.measured')).toContainText(`${320 * K}px`)
+  await expect(m.locator('.measured')).toContainText(`${180 * K}px`)
   await shot(r, 's-measure')
 })
 

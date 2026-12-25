@@ -86,6 +86,12 @@ jobs:
       - name: 설치한 앱 시험
         if: matrix.specs != ''
         run: npx playwright test -c tests/e2e/playwright.config.ts --trace off ${{ matrix.specs }}
+      - name: 화면 배율 150%에서 다시
+        if: always() && contains(matrix.specs, 'screen')
+        env:
+          TTUK_SCALE: '1.5'
+          TTUK_SHOTS: ${{ github.workspace }}\shots\150
+        run: npx playwright test -c tests/e2e/playwright.config.ts --trace off screen
       - uses: actions/upload-artifact@v7
         if: always()
         with:
