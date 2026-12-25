@@ -32,6 +32,8 @@ export class Menus {
     A('sail', '난이도 고르기'); A('yard', '조선소'); A('codex', '도감'); A('opts', '설정'); A('pause', '일시정지'); this.tab = 'w';
   }
   dress() { const v = innerWidth / innerHeight > 0.9; if (this.lgv !== v) { this.lgv = v; this.lg.replaceChildren(logo('귀선', 420, v)); } this.sl.draw(); }
+  // 클로드 아티팩트 안에서만 있는 공유 단추를 깨운다. 다른 곳에서는 숨은 채로 남는다
+  platform() { try { const p = window.claude && window.claude.use && window.claude.use('ui'); if (p && p.catch) p.catch(() => {}); } catch { /* 없으면 그만 */ } }
   title(on) { this.p.title.classList.toggle('on', on); if (on) { this.dress(); this.purse(); } }
   purse() { this.pc.replaceChildren(el('img', { src: icon('coin', 40), alt: '엽전' }), num(G.save.coins)); }
   top() { return this.stack[this.stack.length - 1]; }

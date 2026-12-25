@@ -28,7 +28,7 @@ async function boot() {
   G.fx = new Fx(E.scene, q); G.P = new Player(E.scene); G.cam = new Cam(E.cam); G.inp = new Input(canvas); document.documentElement.classList.toggle('touch', G.inp.touch); bar(0.72, '줄을 고르는 중'); await breathe();
   au.o.q = q; for (const p of au.build()) { bar(0.72 + p * 0.24); await (p < 0.97 && au.job ? new Promise((r) => setTimeout(r, 30)) : breathe()); } await fonts; const ui = (G.ui = new UI($('ui'))); ui.qNow = q; for (const n of ['mus', 'shake']) ui.applyOpt(n);
   document.addEventListener('visibilitychange', () => { au.hide(document.hidden); if (document.hidden && G.mode === 'play') ui.pause(); }); const wake = () => { au.unlock(); }; addEventListener('pointerdown', wake); addEventListener('keydown', wake);
-  enterTitle(); ui.menus.title(true); bar(0.98, '닻을 올리는 중'); await breathe(); const td = G.titleDraw; let cool; G.titleDraw = (dt) => { td(dt); cool = warm(E.scene, G.fx, 0, 30); }; render(0.016, 0.016); cool(); G.titleDraw = td; bar(1); await breathe();
+  enterTitle(); ui.menus.title(true); ui.menus.platform(); bar(0.98, '닻을 올리는 중'); await breathe(); const td = G.titleDraw; let cool; G.titleDraw = (dt) => { td(dt); cool = warm(E.scene, G.fx, 0, 30); }; render(0.016, 0.016); cool(); G.titleDraw = td; bar(1); await breathe();
   // 화질을 저절로 맞춘다
   let last = performance.now(), acc = 0, n = 0, low = 0, high = 0, tries = 0, base = 0, stuck = false; const auto = o.q < 0;
   const adapt = (f) => {
