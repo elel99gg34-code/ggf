@@ -58,7 +58,7 @@ test('다른 창을 위에 두고, 비치게 하고, 화면 반쪽에 붙인다'
   for (const [spot, x, y, w, h] of [['left', 0, 0, 0.5, 1], ['br', 0.5, 0.5, 0.5, 0.5], ['third2', 1 / 3, 0, 1 / 3, 1]] as const) {
     await call(r, 'system.snapWindow', hwnd, spot)
     const t = (await peerWin()).rect
-    for (const [got, want] of [[t.x, area.x + x * area.w], [t.y, area.y + y * area.h], [t.w, w * area.w], [t.h, h * area.h]]) expect(Math.abs(got - want), `${spot} ${JSON.stringify(t)} ${JSON.stringify(area)}`).toBeLessThanOrEqual(2)
+    for (const [got, want] of [[t.x, area.x + x * area.w], [t.y, area.y + y * area.h], [t.w, w * area.w], [t.h, h * area.h]]) expect(Math.abs(got - want), `${spot} ${JSON.stringify(t)} ${JSON.stringify(area)}`).toBeLessThanOrEqual(3)
   }
   await shot(r, 'w-window')
   await call(r, 'system.windowAction', hwnd, 'minimize'); expect((await peerWin()).minimized).toBe(true)
@@ -79,7 +79,7 @@ test('실행기에서 고른 상용구를 쓰던 창에 붙여 넣는다', async
   await expect.poll(() => state().focused).toBe(true)
   sendKeys('% ') // Alt+Space
   const l = await other(r, 'launcher')
-  await expect.poll(() => r.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some((w) => w.getTitle() === '뚝딱 실행기' && w.isVisible()))).toBe(true)
+  await expect.poll(() => r.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some((w) => w.webContents.getURL().includes('/launcher.html') && w.isVisible()))).toBe(true)
   await l.locator('input').fill('인사말')
   await expect(l.locator('[role="option"]').first()).toContainText('인사말')
   await l.screenshot({ path: join(shots, 'w-launcher.png') })

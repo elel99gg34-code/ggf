@@ -86,12 +86,16 @@ jobs:
       - name: 설치한 앱 시험
         if: matrix.specs != ''
         run: npx playwright test -c tests/e2e/playwright.config.ts --trace off ${{ matrix.specs }}
-      - name: 화면 배율 150%에서 다시
+      - name: 화면을 1920×1080, 배율 150%로 바꾸기
+        if: always() && contains(matrix.specs, 'screen')
+        shell: pwsh
+        run: ./tests/installer/display.ps1 -Width 1920 -Height 1080 -Percent 150
+      - name: 배율 150%에서 다시
         if: always() && contains(matrix.specs, 'screen')
         env:
           TTUK_SCALE: '1.5'
           TTUK_SHOTS: ${{ github.workspace }}\shots\150
-        run: npx playwright test -c tests/e2e/playwright.config.ts --trace off screen
+        run: npx playwright test -c tests/e2e/playwright.config.ts --trace off windows screen record
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -100,3 +104,15 @@ jobs:
             shots
             test-results/**/error-context.md
           if-no-files-found: ignore
+      - name: 임시 - 화면을 기록에서 보기
+        if: always()
+        shell: pwsh
+        run: |
+          $sets = @{ install = 'shots/install-*.png'; win = 'shots/w-*.png'; big = 'shots/150/w-*.png'; feat = 'shots/150/s-*.png' }
+          foreach ($k in $sets.Keys) {
+            $f = Get-ChildItem $sets[$k] -ErrorAction SilentlyContinue | ForEach-Object FullName
+            if (!$f) { continue }
+            magick montage @f -resize '900x700>' -tile 3x -geometry +6+6 -background '#888' -quality 72 "$k.jpg"
+            $b = [Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD/$k.jpg"))
+            for ($i = 0; $i -lt $b.Length; $i += 6000) { "IMG:${k}:" + $b.Substring($i, [Math]::Min(6000, $b.Length - $i)) }
+          }

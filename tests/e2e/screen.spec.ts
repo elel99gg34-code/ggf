@@ -12,6 +12,7 @@ test.beforeEach(() => { r.errors.length = 0 })
 test.afterEach(() => { expect(r.errors).toEqual([]) })
 
 test('영역을 끌어 찍고, 그려 넣고, 저장한다', async () => {
+  expect(await r.app.evaluate(({ screen }) => screen.getPrimaryDisplay().scaleFactor)).toBe(K)
   const v = await open(r, 'capture')
   await v.getByRole('button', { name: /영역이나 창 찍기/ }).click()
   const o = await other(r, 'overlay')

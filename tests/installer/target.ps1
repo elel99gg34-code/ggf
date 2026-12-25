@@ -1,5 +1,7 @@
 # 창 다루기, 자동 클릭, 붙여넣기를 시험할 상대 창. 상태를 파일에 계속 적는다.
 param([string]$State)
+Add-Type -Name Dpi -Namespace T -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetProcessDpiAwarenessContext(IntPtr v);'
+[void][T.Dpi]::SetProcessDpiAwarenessContext([IntPtr]-4) # 배율과 상관없이 실제 픽셀 좌표를 쓴다
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 $f = New-Object System.Windows.Forms.Form
 $f.Text = '뚝딱 시험 상대'; $f.StartPosition = 'Manual'; $f.Location = '120,140'; $f.ClientSize = '420,260'

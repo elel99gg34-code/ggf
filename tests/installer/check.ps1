@@ -26,7 +26,8 @@ function Until($what, [scriptblock]$ok, $sec = 60) {
 }
 function Check($what, $ok) { if ($ok) { Write-Host "확인: $what" } else { Shot '실패'; throw "실패: $what" } }
 function Next($proc, $keys = '{ENTER}') { [void]$shell.AppActivate($proc.Id); Start-Sleep -Milliseconds 300; [System.Windows.Forms.SendKeys]::SendWait($keys); Start-Sleep -Milliseconds 900 }
-function LnkTarget($p) { $shell.CreateShortcut($p).TargetPath }
+# WScript.Shell은 한글 이름의 바로가기를 못 여는 컴퓨터가 있어 탐색기 기능으로 읽는다
+function LnkTarget($p) { (New-Object -ComObject Shell.Application).Namespace((Split-Path $p)).ParseName((Split-Path $p -Leaf)).GetLink.Path }
 
 # ── 설치 ──
 $p = Start-Process $Setup -PassThru
@@ -45,7 +46,9 @@ Start-Sleep 4
 Shot '첫 실행'
 
 Check '바탕화면 바로가기' (Test-Path $desktop)
-Check '시작 메뉴 바로가기' ((Test-Path $start) -and (LnkTarget $start) -eq $exe)
+Check '시작 메뉴 바로가기' (Test-Path $start)
+Write-Host "바로가기 대상: $(LnkTarget $start)"
+Check '바로가기가 뚝딱을 가리킨다' ((LnkTarget $start) -eq $exe)
 $cmd = (Get-Item -LiteralPath "$menu\command").GetValue('')
 Check '파일 오른쪽 클릭 메뉴' ($cmd -eq "`"$exe`" `"%1`"")
 Check '폴더 오른쪽 클릭 메뉴' (Test-Path -LiteralPath $dirMenu)

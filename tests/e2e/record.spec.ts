@@ -23,7 +23,7 @@ test('화면의 영역을 녹화해 MP4와 GIF로 저장한다', async () => {
     await v.getByRole('button', { name: '영역 고르고 녹화' }).click()
     const o = await other(r, 'overlay')
     await o.waitForFunction(() => (document.querySelector('#view') as HTMLCanvasElement).width > 400)
-    await o.mouse.move(100, 120); await o.mouse.down(); await o.mouse.move(741, 480, { steps: 4 }); await o.mouse.up()
+    await o.mouse.move(100, 120); await o.mouse.down(); await o.mouse.move(740, 480, { steps: 4 }); await o.mouse.up()
     const bar = await other(r, 'recbar')
     await expect(bar.locator('output')).toHaveText(/00:0[1-9]/, { timeout: 15_000 })
     await bar.waitForTimeout(1200)

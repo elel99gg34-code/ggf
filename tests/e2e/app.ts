@@ -14,7 +14,7 @@ export async function launch(o: { data?: string; args?: string[]; screen?: boole
   const exe = process.env.TTUK_EXE
   const app = await _electron.launch({
     ...(exe ? { executablePath: exe } : {}),
-    args: [...(process.platform === 'linux' ? ['--no-sandbox'] : []), ...(process.env.TTUK_SCALE ? [`--force-device-scale-factor=${process.env.TTUK_SCALE}`] : []), ...(exe ? [] : [join(__dirname, '../..')]), ...(o.screen ? [] : ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream']), '--lang=ko', ...(o.args ?? [])],
+    args: [...(process.platform === 'linux' ? ['--no-sandbox'] : []), ...(process.env.TTUK_SCALE && process.platform === 'linux' ? [`--force-device-scale-factor=${process.env.TTUK_SCALE}`] : []), ...(exe ? [] : [join(__dirname, '../..')]), ...(o.screen ? [] : ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream']), '--lang=ko', ...(o.args ?? [])],
     env: { ...(process.env as Record<string, string>), TTUK_TEST: '1', TTUK_DATA: data },
   })
   const errors: string[] = []
