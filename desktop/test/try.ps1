@@ -35,7 +35,8 @@ $os = Get-CimInstance Win32_OperatingSystem; "$($os.Caption) $($os.Version), 화
 
 '== 설치 창을 넘기며 깔기'
 $t = Get-Date; Start-Process $Setup; $h = Win '귀선'; Check '설치 창이 열린다' $h; Start-Sleep 1; [void][W]::SetForegroundWindow($h); Start-Sleep -Milliseconds 500; Shot '1-처음' $h; "        $([W]::Texts($h))"
-Next $h; Start-Sleep 1; Shot '2-폴더' $h; "        $([W]::Texts($h))"
+# 폴더 고르는 쪽이 다 그려질 때까지 걸리는 시간을 잰다. 오른쪽 아래 '설치' 단추 자리에 단추 빛깔이 보이면 다 그려진 것이다
+Next $h; $t1 = Get-Date; $drawn = WaitFor 15 { $o = [W]::GetDlgItem($h, 1); $r = New-Object W+R; [void][W]::GetWindowRect($o, [ref]$r); $b = New-Object Drawing.Bitmap 1, 1; $g = [Drawing.Graphics]::FromImage($b); $g.CopyFromScreen($r.L + 12, [int](($r.T + $r.B) / 2), 0, 0, $b.Size); $c = $b.GetPixel(0, 0); $g.Dispose(); $b.Dispose(); if ([W]::Texts($h) -match '설치할 폴더' -and $c.B -gt 235) { $true } }; Check '폴더 쪽이 다 그려진다' $drawn "$([int]((Get-Date) - $t1).TotalMilliseconds)ms"; Start-Sleep -Milliseconds 300; Shot '2-폴더' $h; "        $([W]::Texts($h))"
 Next $h; Start-Sleep 2; Shot '3-까는중' $h
 $done = WaitFor 240 { if ([W]::Texts($h) -match '출항한다') { $true } }; Check '설치가 끝난다' $done "$([int]((Get-Date) - $t).TotalSeconds)초"; Start-Sleep 1; Shot '4-끝' $h; "        $([W]::Texts($h))"
 Next $h; $p = WaitFor 30 { Game | Where-Object MainWindowHandle -ne 0 }; Check '마침을 누르면 게임이 켜진다' $p
