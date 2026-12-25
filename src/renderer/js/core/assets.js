@@ -50,7 +50,7 @@ export function bitmapOf(id, scale = 1) {
   if (!a) return null;
   a.used = ++tick;
   if (!a.src) { if (!a.broken) load(a).catch(() => {}); return null; }
-  if (a.vector || scale >= 0.5) return { img: a.src, w: a.src.width || a.w, h: a.src.height || a.h };
+  if (a.vector || a.live || scale >= 0.5) return { img: a.src, w: a.src.width || a.w, h: a.src.height || a.h };
   const level = Math.min(6, Math.floor(Math.log2(1 / Math.max(1e-3, scale))));
   for (let i = a.mips.length; i < level; i++) {
     const from = i ? a.mips[i - 1] : a.src; const c = makeCanvas(Math.max(1, from.width >> 1), Math.max(1, from.height >> 1)); const g = c.getContext('2d');
@@ -109,7 +109,7 @@ export async function importBlob(blob, name = '사진', id) {
 
 /** 편집한 캔버스를 새 자산으로 만든다. 파일로 바꾸는 일은 뒤에서 한다 */
 export function assetFromCanvas(canvas, name = '사진', { id, alpha } = {}) {
-  const a = putAsset({ id, name, w: canvas.width, h: canvas.height, src: canvas });
+  const a = putAsset({ id, name, w: canvas.width, h: canvas.height, src: canvas }); a.alpha = alpha !== false;
   a.encoding = (alpha === false ? canvasToBlob(canvas, 'image/jpeg', 0.97) : canvasToBlob(canvas, 'image/webp', 0.98)).then((b) => { a.blob = b; a.encoding = null; trim(a); return b; });
   a.encoding.catch(() => {});
   return a;
@@ -120,6 +120,9 @@ export async function blobOf(id) {
   if (a.encoding) await a.encoding;
   return a.blob;
 }
+/** 투명한 곳이 있을 수 있는 사진인지 (JPEG 는 없다) */
+export const mayHaveAlpha = (a) => a.alpha ?? (a.vector || a.blob?.type !== 'image/jpeg');
+
 /** 원본 크기의 캔버스 복사본 (픽셀 편집용) */
 export async function canvasOf(id, maxSide = Infinity) {
   const a = store.get(id);

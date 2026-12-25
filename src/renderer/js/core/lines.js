@@ -18,6 +18,9 @@ export function dashArray(dash, w) {
 /** 점선은 둥근 끝이라야 점으로 보인다 */
 export const dashCap = (dash, cap = 'butt') => (dash === 'dot' || dash === 'mix' ? 'round' : cap);
 
+/** 화살촉이 달린 끝에서는 물결을 잔잔하게 해서 촉이 똑바로 붙게 한다 */
+const calm = (n, t, L, period) => clamp(Math.min(n.cap1 && n.cap1 !== 'none' ? (t * L) / period - 0.75 : 1, n.cap2 && n.cap2 !== 'none' ? ((1 - t) * L) / period - 0.75 : 1), 0, 1);
+
 /** 선이 지나는 점들 (요소 좌표) */
 export function linePoints(n) {
   const A = [n.a[0] * n.w, n.a[1] * n.h]; const B = [n.b[0] * n.w, n.b[1] * n.h];
@@ -32,11 +35,11 @@ export function linePoints(n) {
     case 'elbow': return Math.abs(dx) >= Math.abs(dy) ? [A, [A[0] + dx / 2, A[1]], [A[0] + dx / 2, B[1]], B] : [A, [A[0], A[1] + dy / 2], [B[0], A[1] + dy / 2], B];
     case 'wave': {
       const period = Math.max(w * 5, 12); const waves = Math.max(1, Math.round(L / period)); const amp = Math.max(w * 1.2, 3.5); const N = Math.min(1600, waves * 16);
-      return Array.from({ length: N + 1 }, (_, i) => at(i / N, Math.sin((i / N) * waves * Math.PI * 2) * amp));
+      return Array.from({ length: N + 1 }, (_, i) => at(i / N, Math.sin((i / N) * waves * Math.PI * 2) * amp * calm(n, i / N, L, period)));
     }
     case 'zigzag': {
       const period = Math.max(w * 4, 12); const k = Math.max(1, Math.round(L / period)) * 2; const amp = Math.max(w * 1.3, 4);
-      return Array.from({ length: k + 1 }, (_, i) => at(i / k, i === 0 || i === k ? 0 : i % 2 ? -amp : amp));
+      return Array.from({ length: k + 1 }, (_, i) => at(i / k, i === 0 || i === k ? 0 : (i % 2 ? -amp : amp) * calm(n, i / k, L, period)));
     }
     default: return [A, B];
   }
@@ -93,7 +96,7 @@ export function paintLine(g, n, S = 1) {
     g.lineWidth = w * 0.8; draw([[a[0] + ox, a[1] + oy], [b[0] + ox, b[1] + oy]]); draw([[a[0] - ox, a[1] - oy], [b[0] - ox, b[1] - oy]]);
   } else draw(body);
   g.restore();
-  const ang = (p, q) => Math.atan2(q[1] - p[1], q[0] - p[0]); const N = pts.length; const back = Math.min(N - 1, n.kind === 'curve' ? 4 : 1);
+  const ang = (p, q) => Math.atan2(q[1] - p[1], q[0] - p[0]); const N = pts.length; const back = n.kind === 'wave' || n.kind === 'zigzag' ? N - 1 : Math.min(N - 1, n.kind === 'curve' ? 4 : 1);
   if (n.cap1 && n.cap1 !== 'none') paintCap(g, n.cap1, pts[0][0], pts[0][1], ang(pts[back], pts[0]), w, style);
   if (n.cap2 && n.cap2 !== 'none') paintCap(g, n.cap2, pts[N - 1][0], pts[N - 1][1], ang(pts[N - 1 - back], pts[N - 1]), w, style);
 }

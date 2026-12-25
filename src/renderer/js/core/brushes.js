@@ -72,8 +72,8 @@ const PAINT = {
     for (let k = 0; k < 4; k++) { g.lineWidth = o.size * (1 - k * 0.12); g.globalAlpha = o.alpha * 0.62; g.save(); g.translate((r() - 0.5) * o.size * 0.3, (r() - 0.5) * o.size * 0.3); g.stroke(centerLine(pts)); g.restore(); }
   },
   spray(g, pts, o) {
-    const r = rng(o.seed); g.fillStyle = o.color; const R = o.size * 1.5; const n = clamp(Math.round(o.size * 1.1), 10, 60); g.beginPath();
-    for (const [x, y] of along(pts, Math.max(1.5, o.size * 0.28))) for (let i = 0; i < n; i++) { const a = r() * 6.283; const d = R * r() ** 0.8; const s = Math.max(0.35, o.size * 0.022) * (0.5 + r()); g.moveTo(x + Math.cos(a) * d + s, y + Math.sin(a) * d); g.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, s, 0, 6.283); }
+    const r = rng(o.seed); g.fillStyle = o.color; const R = o.size * 1.5; const n = clamp(Math.round(o.size * 2), 18, 110); g.beginPath();
+    for (const [x, y] of along(pts, Math.max(1.5, o.size * 0.28))) for (let i = 0; i < n; i++) { const a = r() * 6.283; const d = R * r() ** 0.8; const s = Math.max(0.45, o.size * 0.026) * (0.5 + r()); g.moveTo(x + Math.cos(a) * d + s, y + Math.sin(a) * d); g.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, s, 0, 6.283); }
     g.globalAlpha = o.alpha * 0.75; g.fill();
   },
   neon(g, pts, o) {

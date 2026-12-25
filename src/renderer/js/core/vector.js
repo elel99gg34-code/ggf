@@ -34,16 +34,20 @@ const mulM = (a, b) => (!a ? b : !b ? a : [a[0] * b[0] + a[2] * b[1], a[1] * b[0
 function parse(body) {
   const doc = new DOMParser().parseFromString(`<svg xmlns="http://www.w3.org/2000/svg">${body}</svg>`, 'image/svg+xml');
   const out = [];
+  const byId = (href) => doc.getElementById(href.replace(/^url\(|\)$/g, '').replace('#', ''));
+  // 그라디언트는 가운데 색 하나로 바꾼다 (평면 스티커라 차이가 거의 없다)
+  const flat = (c) => { if (!c?.startsWith('url(')) return c; const st = byId(c)?.querySelectorAll('stop'); return st?.length ? st[st.length >> 1].getAttribute('stop-color') : 'none'; };
   const visit = (el, inh) => {
     const a = (k) => el.getAttribute(k);
     const st = {
-      fill: a('fill') ?? inh.fill, stroke: a('stroke') ?? inh.stroke, sw: a('stroke-width') !== null ? num(el, 'stroke-width', 1) : inh.sw,
+      fill: flat(a('fill')) ?? inh.fill, stroke: flat(a('stroke')) ?? inh.stroke, sw: a('stroke-width') !== null ? num(el, 'stroke-width', 1) : inh.sw,
       cap: a('stroke-linecap') ?? inh.cap, join: a('stroke-linejoin') ?? inh.join, rule: a('fill-rule') ?? inh.rule,
       op: inh.op * num(el, 'opacity', 1), m: mulM(inh.m, transformOf(el)),
     };
     let d = null;
     switch (el.nodeName) {
       case 'svg': case 'g': for (const c of el.children) visit(c, st); return;
+      case 'use': { const t = byId(a('href') || a('xlink:href') || ''); if (t) visit(t, { ...st, m: mulM(st.m, [1, 0, 0, 1, num(el, 'x'), num(el, 'y')]) }); return; }
       case 'path': d = a('d'); break;
       case 'circle': { const r = num(el, 'r'); d = ellipsePath(num(el, 'cx') - r, num(el, 'cy') - r, r * 2, r * 2); break; }
       case 'ellipse': { const rx = num(el, 'rx'); const ry = num(el, 'ry'); d = ellipsePath(num(el, 'cx') - rx, num(el, 'cy') - ry, rx * 2, ry * 2); break; }

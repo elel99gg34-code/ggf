@@ -115,7 +115,7 @@ export function applyFilters(src, n, scale = 1) {
       if (split) { const t = clamp(l / 255, 0, 1); const p = split[0]; const q = split[1]; const wS = (1 - t) * split[2]; const wH = t * split[2]; r += (p.r - r) * wS + (q.r - r) * wH; gg += (p.g - gg) * wS + (q.g - gg) * wH; b += (p.b - b) * wS + (q.b - b) * wH; }
       if (steps) { r += (Math.round(r / steps) * steps - r) * k; gg += (Math.round(gg / steps) * steps - gg) * k; b += (Math.round(b / steps) * steps - b) * k; }
       if (vg) { const q = ((x - cx) * (x - cx) + dy) * rr; const m = 1 - vg * 0.85 * q * q * 1.15 - vg * 0.12 * q; r *= m; gg *= m; b *= m; }
-      if (gr) { const u = Math.floor(x / Math.max(1, scale)); const v = Math.floor(y / Math.max(1, scale)); let z = Math.imul(u * 374761393 + v * 668265263, 1274126177); z ^= z >>> 13; const e = ((z >>> 8) % 1000) / 1000 - 0.5; r += e * gr; gg += e * gr; b += e * gr; }
+      if (gr) { const u = Math.floor(x / Math.max(1, scale)); const v = Math.floor(y / Math.max(1, scale)); let z = Math.imul(u + 1, 0x9e3779b1) ^ Math.imul(v + 7, 0x85ebca77); z = Math.imul(z ^ (z >>> 15), 0x2c1b3c6d); z = Math.imul(z ^ (z >>> 12), 0x297a2d39); z ^= z >>> 15; const e = (z & 1023) / 1023 - 0.5; r += e * gr; gg += e * gr; b += e * gr; }
       d[i] = r; d[i + 1] = gg; d[i + 2] = b;
     }
   }

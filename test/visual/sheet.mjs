@@ -11,11 +11,11 @@ let pw;
 try { pw = require('playwright'); } catch { pw = require('/opt/node22/lib/node_modules/playwright'); }
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../..');
-const [name, out, width = '1500'] = process.argv.slice(2);
+const [name, out, width = "1500", only = ""] = process.argv.slice(2);
 const tmp = fs.mkdtempSync(path.join(process.env.TMPDIR || '/tmp', 'sheet-'));
 await build({
   stdin: { contents: `import run from ${JSON.stringify(path.join(here, `${name}.sheet.js`))}; run(document.getElementById('root')).then(() => { window.DONE = true; }, (e) => { window.FAIL = e.stack || String(e); });`, resolveDir: root },
-  bundle: true, format: 'esm', outfile: path.join(tmp, 'sheet.js'), loader: { '.json': 'json' }, logLevel: 'error',
+  define: { ONLY: JSON.stringify(only) }, bundle: true, format: "esm", outfile: path.join(tmp, 'sheet.js'), loader: { '.json': 'json' }, logLevel: 'error',
 });
 fs.symlinkSync(path.join(root, 'src/renderer/fonts'), path.join(tmp, 'fonts'));
 fs.writeFileSync(path.join(tmp, 'index.html'), `<!doctype html><meta charset="utf-8"><style>body{margin:0;font:12px "Noto Sans CJK KR",sans-serif;background:#fff;color:#222}#root{padding:16px}</style><div id="root"></div><script type="module" src="./sheet.js"></script>`);

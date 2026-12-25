@@ -135,7 +135,8 @@ function qrModules(text) {
 export const qrFits = (text) => !!qrModules(text);
 export function qrPath(n) {
   const q = qrModules(n.text); if (!q) return '';
-  const quiet = 2; const k = Math.min(n.w, n.h) / (q.size + quiet * 2); const ox = (n.w - k * q.size) / 2; const oy = (n.h - k * q.size) / 2; let d = '';
+  const quiet = 4; // 규격이 정한 둘레 여백
+  const k = Math.min(n.w, n.h) / (q.size + quiet * 2); const ox = (n.w - k * q.size) / 2; const oy = (n.h - k * q.size) / 2; let d = '';
   const eye = (r, c) => (r < 7 && c < 7) || (r < 7 && c >= q.size - 7) || (r >= q.size - 7 && c < 7);
   for (let r = 0; r < q.size; r++) for (let c = 0; c < q.size; c++) {
     if (!q.get(r, c)) continue;
@@ -157,7 +158,7 @@ export function paintQR(ctx, n, S) {
 export const BARCODE_FORMATS = { CODE128: '일반 (CODE128)', EAN13: '상품 (EAN-13)', EAN8: '상품 짧은형 (EAN-8)', UPC: '북미 상품 (UPC)', CODE39: 'CODE39', ITF14: '물류 상자 (ITF-14)' };
 export function encodeBarcode(text, format) {
   const o = {}; let ok = true;
-  try { JsBarcode(o, String(text), { format, valid: (v) => { ok = v; } }); } catch { ok = false; }
+  try { JsBarcode(o, String(text), { format, flat: true, valid: (v) => { ok = v; } }); } catch { ok = false; }
   return ok && o.encodings ? { bits: o.encodings.map((e) => e.data).join(''), text: o.encodings.map((e) => e.text || '').join('') || String(text) } : null;
 }
 export function paintBarcode(ctx, n, S) {
