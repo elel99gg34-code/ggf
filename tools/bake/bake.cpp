@@ -128,15 +128,16 @@ int main(int ac, char **av) {
     fwrite(hid.data(), 4, np, out); fclose(out); return 0;
   }
   int spp = atoi(av[4]); int N = in.i(), P = in.i(); vector<V> p, n; in.arr(p, N); in.arr(n, N); vector<V> pp; in.arr(pp, P);
-  vector<F> res((size_t)N * 7); int done = 0; int nd = max(24, spp / 4);
+  vector<F> res((size_t)N * 14); int done = 0; int nd = max(24, spp / 4);
 #pragma omp parallel for schedule(dynamic, 128)
   for (int i = 0; i < N; i++) {
-    Rng r(i * 7919ull + 13); V o = p[i] + n[i] * 0.004f, E, D; F W = 0; int bk = 0; V sum; int sq = max(1, (int)sqrtf(spp)); int S = sq * sq;
-    for (int s = 0; s < S; s++) { V d = cosdir(n[i], (s % sq + r.f()) / sq, (s / sq + r.f()) / sq); F t; bool b; V c = sc.radiance(o, d, r, 6, t, b); if (b) { bk++; continue; } F m = max(c.x, max(c.y, c.z)); if (m > 40) c = c * (40 / m); sum = sum + c; F w = lum(c); D = D + d * w; W += w; }
-    int ok = S - bk; if (ok > 0) { E = sum * (1.f / ok); D = D * (1.f / ok); W /= ok; }
+    Rng r(i * 7919ull + 13); V o = p[i] + n[i] * 0.004f, E, D; F W = 0; int bk = 0; V sum; F L1 = 0, L2 = 0; int sq = max(1, (int)sqrtf(spp)); int S = sq * sq;
+    for (int s = 0; s < S; s++) { V d = cosdir(n[i], (s % sq + r.f()) / sq, (s / sq + r.f()) / sq); F t; bool b; V c = sc.radiance(o, d, r, 6, t, b); if (b) { bk++; continue; } F m = max(c.x, max(c.y, c.z)); if (m > 14) c = c * (14 / m); sum = sum + c; F w = lum(c); D = D + d * w; W += w; L1 += w; L2 += w * w; }
+    int ok = S - bk; if (ok > 0) { E = sum * (1.f / ok); D = D * (1.f / ok); W /= ok; L1 /= ok; L2 = max(0.f, L2 / ok - L1 * L1) / ok; }
+    V El, Dl;
     // lamps straight onto the texel (sun stays real-time)
-    if (sc.L.size()) for (auto &l : sc.L) { V c, dd; F ww = 0; V dv; int k = max(4, nd / 6); for (int s = 0; s < k; s++) { V x = sc.lampAt(l, o, n[i], r, dv); if (s == 1 && lum(c) == 0 && lum(x) == 0) { V dq = l.p - o; if (lum(l.c) / dot(dq, dq) < 1e-3f) { k = s + 1; c = c + x; break; } } c = c + x; F w = lum(x); dd = dd + dv * w; ww += w; } E = E + c * (1.f / k); D = D + dd * (1.f / k); W += ww / k; }
-    F *q = &res[(size_t)i * 7]; q[0] = E.x; q[1] = E.y; q[2] = E.z; V dn = W > 1e-9f ? D * (1 / W) : n[i]; q[3] = dn.x; q[4] = dn.y; q[5] = dn.z; q[6] = bk > S * .6 ? 0.f : 1.f;
+    if (sc.L.size()) for (auto &l : sc.L) { V c, dd; F ww = 0; V dv; int k = max(4, nd / 6); for (int s = 0; s < k; s++) { V x = sc.lampAt(l, o, n[i], r, dv); if (s == 1 && lum(c) == 0 && lum(x) == 0) { V dq = l.p - o; if (lum(l.c) / dot(dq, dq) < 1e-3f) { k = s + 1; c = c + x; break; } } c = c + x; F w = lum(x); dd = dd + dv * w; ww += w; } El = El + c * (1.f / k); Dl = Dl + dd * (1.f / k); }
+    F *q = &res[(size_t)i * 14]; q[0] = E.x; q[1] = E.y; q[2] = E.z; q[3] = D.x; q[4] = D.y; q[5] = D.z; q[6] = bk > S * .6 ? 0.f : 1.f; q[7] = El.x; q[8] = El.y; q[9] = El.z; q[10] = Dl.x; q[11] = Dl.y; q[12] = Dl.z; q[13] = L2;
 #pragma omp atomic
     done++;
     if (omp_get_thread_num() == 0 && (i & 8191) == 0) { fprintf(stderr, "\r  lightmap %5.1f%%", 100. * done / N); fflush(stderr); }

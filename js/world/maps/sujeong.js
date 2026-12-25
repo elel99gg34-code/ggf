@@ -3,7 +3,7 @@ import { MATS } from '../mats.js';
 export default {
   id: 'sujeong', name: '수정탕', sub: '폐업한 동네 목욕탕, 정오', seed: 11, mats: MATS, dens: 10, size: 2048, spp: 400,
   sun: { dir: [.42, 1, .30], color: [15, 13.2, 10.6], r: .03 }, sky: { z: [1.3, 2.0, 3.0], h: [2.6, 2.9, 3.1], g: [.3, .3, .28], glow: [4, 3.4, 2.6], gp: 60 },
-  exposure: 1.0, fog: { color: [.50, .60, .58], d: .012 }, bounds: [-20.5, -1.3, -13.5, 20.5, 7.6, 13.5], probe: { step: 1.7, y: [-.6, .5, 1.6, 3.0, 4.6, 6.2] },
+  exposure: .92, wet: .8, caustic: [.8, -.1], grade: { con: 1.2, sat: 1.12, bloom: .07, shad: [-.01, .004, .008], high: [1.03, 1.0, .95] }, fog: { color: [.34, .42, .40], d: .009 }, bounds: [-20.5, -1.3, -13.5, 20.5, 7.6, 13.5], probe: { step: 1.7, y: [-.6, .5, 1.6, 3.0, 4.6, 6.2] },
   env: [0, 2.4, 0], envBox: [-11, -.02, -13, 11, 7.2, 13], reverb: { t: 2.6, wet: .42, lp: 5200 }, amb: 'drip', shadow: { r: 24, y: 8 }, menu: { cam: [6.8, 1.35, 5.6], at: [-2.2, 1.6, -1.6], hero: [2.6, 0, 1.9], ry: .75 },
   build(b) {
     const H = 7.2, W = 3.5;
@@ -74,12 +74,12 @@ export default {
       // sauna / salt room box in the corner
       const sm = side ? 'jade' : 'wood'; b.wall(-20, 7.4, -15.4, 7.4, 0, W, .2, side ? 'white' : 'wood_r', [{ at: 3.3, w: 1.2, y: 0, h: 2.15, frame: 'oldwood' }], { surf: 'wood' }); b.wall(-15.4, 7.3, -15.4, 13, 0, W, .2, side ? 'white' : 'wood_r', [{ at: 3.9, w: 1.3, y: 0, h: 2.15, frame: 'oldwood' }, { at: 1.6, w: 1.0, y: 1.2, h: .8, frame: 'oldwood' }], { surf: 'wood' });
       b.box(-17.6, 0, 12.5, 4.2, .48, .8, sm, { bev: .015, surf: 'wood', skip: 'b' }); b.box(-19.4, 0, 9.9, .8, .48, 4.3, sm, { bev: .015, surf: 'wood', skip: 'b' }); b.quad([-19.84, .5, 12.8], [0, 0, -5.3], [0, 2.9, 0], sm); b.quad([-15.5, .5, 12.84], [-4.3, 0, 0], [0, 2.9, 0], sm);
-      b.box(-19.2, .0, 7.95, .8, .75, .7, 'brick', { surf: 'concrete', bev: .02 }); b.lamp('sphere', -17.8, 2.9, 10.2, [1, .52, .22], 9, { r: .08 }); b.rev(-17.8, 2.82, 10.2, [[.0, 0], [.07, .04], [.09, .1], [.05, .18]], 'bulb', { seg: 10 }); b.pipe([[-17.8, 3.0, 10.2], [-17.8, W, 10.2]], .012, 'black', { seg: 5 });
+      b.box(-19.2, .0, 7.95, .8, .75, .7, 'brick', { surf: 'concrete', bev: .02 }); b.lamp('sphere', -17.8, 2.9, 10.2, [1, .52, .22], 16, { r: .08 }); b.rev(-17.8, 2.82, 10.2, [[.0, 0], [.07, .04], [.09, .1], [.05, .18]], 'bulb', { seg: 10 }); b.pipe([[-17.8, 3.0, 10.2], [-17.8, W, 10.2]], .012, 'black', { seg: 5 });
       // wash basin counter with mirror
       b.box(-12.0, 0, -12.5, 1.8, .82, .7, 'white', { bev: .02, surf: 'tile', skip: 'nb' }); b.box(-12.0, 1.05, -12.84, 1.7, 1.0, .02, 'mirror', { col: false });
       // fluorescent tubes (one is dead)
-      for (const [x, z, on] of [[-15.5, -10.4, 1], [-15.5, -2, 1], [-14.2, 8.8, side]]) { b.prop('tube_l', x, W - .03, z, .0); if (on) { b.box(x, W - .085, z, .16, .02, 1.18, 'tube', { col: false }); b.lamp('rect', x, W - .1, z, [.86, 1, .93], 7.5, { u: [.12, 0, 0], v: [0, 0, .6] }); } }
-      b.prop('tube_l', -4.8, by - .3, -11.4, Math.PI / 2); b.prop('tube_l', 2.6, by - .3, -11.4, Math.PI / 2); b.box(2.6, by - .37, -11.4, 1.18, .02, .16, 'tube', { col: false }); b.lamp('rect', 2.6, by - .38, -11.4, [.86, 1, .93], 6, { u: [.6, 0, 0], v: [0, 0, .12] });
+      for (const [x, z, on] of [[-15.5, -10.4, 1], [-15.5, -2, 1], [-14.2, 8.8, side]]) { b.prop('tube_l', x, W - .03, z, .0); if (on) { b.box(x, W - .085, z, .16, .02, 1.18, 'tube', { col: false }); b.lamp('rect', x, W - .1, z, [.86, 1, .93], 30, { u: [.12, 0, 0], v: [0, 0, .6] }); } }
+      b.prop('tube_l', -4.8, by - .3, -11.4, Math.PI / 2); b.prop('tube_l', 2.6, by - .3, -11.4, Math.PI / 2); b.box(2.6, by - .37, -11.4, 1.18, .02, .16, 'tube', { col: false }); b.lamp('rect', 2.6, by - .38, -11.4, [.86, 1, .93], 12, { u: [.6, 0, 0], v: [0, 0, .12] });
       // pipes
       b.pipe([[-10.8, 5.9, 12.7], [-10.8, 5.9, -12.8]], .07, 'rust'); b.pipe([[-10.75, 6.2, 12.7], [-10.75, 6.2, -12.8]], .045, 'green'); b.pipe([[-10.8, 5.9, 9.5], [-10.8, 3.9, 9.5]], .05, 'rust');
       // spawns

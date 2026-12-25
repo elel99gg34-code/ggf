@@ -5,7 +5,9 @@ import * as THREE from 'three';
 
 export const G = {   // uniforms shared by every material of the current map
   uTime: { value: 0 }, uLmRange: { value: 1 }, uBoxMin: { value: new THREE.Vector3() }, uBoxMax: { value: new THREE.Vector3() }, uBoxPos: { value: new THREE.Vector3() }, uBoxOn: { value: 0 },
-  uDir: { value: null }, uNoise: { value: null }, uCaustic: { value: 0 }, uCausticY: { value: 0 }, uWet: { value: 0 },
+  uDir: { value: null }, uNoise: { value: null }, uCaustic: { value: 0 }, uCausticY: { value: 0 },
+  uCaps: { value: Array.from({ length: 20 }, () => new THREE.Vector4(0, -99, 0, .1)) }, uCapN: { value: 0 },          // spheres that darken the ground around bodies
+  uRefl: { value: null }, uReflM: { value: new THREE.Matrix4() }, uReflOn: { value: 0 }, uWet: { value: 0 },          // mirrored view for wet floors at y = 0
 };
 const noise = /* glsl */`
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -13,7 +15,7 @@ float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i
 float fbm(vec2 p){return vn(p)*.55+vn(p*2.3+7.)*.3+vn(p*5.1+3.)*.15;}`;
 const boxProj = /* glsl */`
 uniform vec3 uBoxMin,uBoxMax,uBoxPos;uniform float uBoxOn;varying vec3 vWPos;
-vec3 boxProject(vec3 r){ if(uBoxOn<.5) return r; vec3 a=(uBoxMax-vWPos)/r,b=(uBoxMin-vWPos)/r,m=max(a,b); float d=max(min(min(m.x,m.y),m.z),0.); vec3 q=vWPos+r*d-uBoxPos; return length(q)<1e-4?r:normalize(q); }`;
+vec3 boxProject(vec3 r){ if(uBoxOn<.5||any(lessThan(vWPos,uBoxMin-.3))||any(greaterThan(vWPos,uBoxMax+.3))) return r; vec3 a=(uBoxMax-vWPos)/r,b=(uBoxMin-vWPos)/r,m=max(a,b); float d=max(min(min(m.x,m.y),m.z),0.); vec3 q=vWPos+r*d-uBoxPos; return length(q)<1e-4?r:normalize(q); }`;
 // reflections only: diffuse ambient always comes from the bake
 const patchEnv = s => s.replace('#include <envmap_physical_pars_fragment>', THREE.ShaderChunk.envmap_physical_pars_fragment.replace('reflectVec = inverseTransformDirection( reflectVec, viewMatrix );', 'reflectVec = boxProject( inverseTransformDirection( reflectVec, viewMatrix ) );').replace('#ifdef USE_ENVMAP', boxProj + '\n#ifdef USE_ENVMAP'));
 const vsWorld = s => s.replace('#include <common>', '#include <common>\nvarying vec3 vWPos;').replace('#include <project_vertex>', '#include <project_vertex>\n{vec4 wp0=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwp0=instanceMatrix*wp0;\n#endif\nvWPos=(modelMatrix*wp0).xyz;}');
@@ -23,28 +25,39 @@ export function worldMaterial(def, tex, lm) {
   const o = { color: new THREE.Color(...(def.emit ? [.02, .02, .02] : def.color)), roughness: Math.min(1, def.rough), metalness: def.metal, vertexColors: false, lightMap: lm, lightMapIntensity: 1 };
   if (tex) { o.map = tex.c; o.normalMap = tex.n; o.roughnessMap = tex.n; o.roughness = 1; }
   if (def.emit) { o.emissive = new THREE.Color(...def.emit); }
-  const m = new THREE.MeshStandardMaterial(o); m.normalScale.set(def.nrm ?? 1, def.nrm ?? 1); const rough = def.rough ?? 1;
+  if (def.wet) o.defines = { GROUND: 1, PUD0: def.wet[0].toFixed(3), PUD1: def.wet[1].toFixed(3), WETDARK: (def.wet[2] ?? 1).toFixed(2) };
+  const defines = o.defines; delete o.defines; const m = new THREE.MeshStandardMaterial(o); if (defines) Object.assign(m.defines, defines); m.normalScale.set(def.nrm ?? 1, def.nrm ?? 1); const rough = def.rough ?? 1;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, G); s.uniforms.uRough = { value: rough };
     s.vertexShader = vsWorld(s.vertexShader);
-    s.fragmentShader = patchEnv(s.fragmentShader).replace('#include <common>', `#include <common>\nuniform float uTime,uLmRange,uCaustic,uCausticY,uRough;uniform sampler2D uDir;\n${noise}`)
-      .replace('#include <map_fragment>', `#include <map_fragment>\n#ifdef USE_MAP\n{ vec2 q=abs(vWPos.y)*.17+vWPos.xz*.21; float k=fbm(q+vWPos.zx*.07); diffuseColor.rgb*=.80+.42*k; }\n#endif`)
-      .replace('#include <roughnessmap_fragment>', `float roughnessFactor=roughness;\n#ifdef USE_ROUGHNESSMAP\nvec3 texN=texture2D(roughnessMap,vRoughnessMapUv).rgb; roughnessFactor=clamp(texN.b*uRough,.03,1.);\n#endif`)
-      .replace('#include <normal_fragment_maps>', `vec3 geoN=normal;\n#ifdef USE_NORMALMAP_TANGENTSPACE\nvec3 mapN=vec3(texN.xy*2.-1.,0.); mapN.xy*=normalScale; mapN.z=sqrt(max(.05,1.-dot(mapN.xy,mapN.xy))); normal=normalize(tbn*mapN);\n#endif`)
+    s.fragmentShader = patchEnv(s.fragmentShader).replace('#include <common>', `#include <common>\nuniform float uTime,uLmRange,uCaustic,uCausticY,uRough,uReflOn,uWet;uniform sampler2D uDir,uRefl;uniform mat4 uReflM;uniform vec4 uCaps[20];uniform int uCapN;float gWet=0.;\n${noise}`)
+      .replace('#include <map_fragment>', `#include <map_fragment>\n#ifdef USE_MAP\n{ vec2 q=abs(vWPos.y)*.17+vWPos.xz*.21; float k=fbm(q+vWPos.zx*.07); diffuseColor.rgb*=.80+.42*k;
+#ifdef GROUND
+ gWet=uWet*smoothstep(.03,.0,abs(vWPos.y))*smoothstep(PUD0,PUD1,fbm(vWPos.xz*.33+3.7)*.75+vn(vWPos.xz*1.9)*.25); diffuseColor.rgb*=1.-.55*gWet*WETDARK;
+#endif
+ }\n#endif`)
+      .replace('#include <roughnessmap_fragment>', `float roughnessFactor=roughness;\n#ifdef USE_ROUGHNESSMAP\nvec3 texN=texture2D(roughnessMap,vRoughnessMapUv).rgb; float lodd=log2(max(length(fwidth(vRoughnessMapUv))*700.,1.)); roughnessFactor=clamp(texN.b*uRough+lodd*.075,.03,1.); roughnessFactor=mix(roughnessFactor,.045,gWet);\n#endif`)
+      .replace('#include <emissivemap_fragment>', def.win ? `{ float a=vWPos.x+vWPos.z; float cv=vn(vec2(floor(a*.9),floor(vWPos.y*.34)))*6.28; float cu=.62+.38*sin(a*34.+3.*fbm(vec2(a*2.,vWPos.y*.6))); float op=smoothstep(.35,.55,vn(vec2(a*1.1+cv,vWPos.y*.2))); totalEmissiveRadiance*=mix(cu*.85,1.25-.55*vn(vec2(a*3.,vWPos.y*3.)),op)*(.55+.45*smoothstep(-.2,.8,fract(vWPos.y*.34))); }` : '#include <emissivemap_fragment>')
+      .replace('#include <normal_fragment_maps>', `vec3 geoN=normal;\n#ifdef USE_NORMALMAP_TANGENTSPACE\nvec3 mapN=vec3(texN.xy*2.-1.,0.); mapN.xy*=normalScale*(1.-.93*gWet); mapN.z=sqrt(max(.05,1.-dot(mapN.xy,mapN.xy))); normal=normalize(tbn*mapN);\n#endif`)
       .replace('#include <lights_fragment_maps>', `
         vec3 lmE=texture2D(lightMap,vLightMapUv).rgb; lmE*=lmE*uLmRange; vec3 lmD=texture2D(uDir,vLightMapUv).rgb*2.-1.; float lmF=length(lmD);
         vec3 wN=inverseTransformDirection(normal,viewMatrix), wG=inverseTransformDirection(geoN,viewMatrix); vec3 dd=lmD/max(lmF,1e-3);
         float a0=.5+.5*dot(wG,dd), a1=.5+.5*dot(wN,dd); lmE*=mix(1.,clamp(a1/max(a0,.22),.25,2.2),smoothstep(.05,.6,lmF)*.95);
         float lmL=dot(lmE,vec3(.3,.59,.11));
+        { float oc=1.; for(int i=0;i<20;i++){ if(i>=uCapN) break; vec3 d=uCaps[i].xyz-vWPos; float d2=dot(d,d); float r=uCaps[i].w; if(d2>9.) continue; float l=sqrt(d2); vec3 dn=d/l; float am=saturate(dot(wG,dn)*.8+.25)*min(1.,r*r/d2); vec3 L=dd; float pr=dot(d,L); float ds=length(d-L*pr); float sh=pr>0.?smoothstep(r*1.9+pr*.45,r*.2,ds)*smoothstep(3.,.4,pr)*lmF:0.; oc*=1.-min(.85,am*.95); oc*=1.-sh*.55; } lmE*=oc; lmL*=oc; }
         if(uCaustic>0.){ vec2 p=vWPos.xz+vWPos.y*vec2(.55,.35); float t=uTime*.55; vec2 w=vec2(fbm(p*1.3+t*.3),fbm(p*1.3-t*.27+9.))*1.6; float c=1.-abs(vn(p*2.2+w+t*.4)*2.-1.); float c2=1.-abs(vn(p*3.1-w-t*.33)*2.-1.); float k=pow(c*c2,5.)*2.4; float below=smoothstep(uCausticY+.05,uCausticY-.05,vWPos.y); float up=smoothstep(uCausticY,uCausticY+1.,vWPos.y)*exp(-max(0.,vWPos.y-uCausticY)*.26)*smoothstep(9.,2.,length(vWPos.xz*vec2(.8,1.))); lmE*=1.+k*(below*1.5+up*1.1)*uCaustic; }
         irradiance+=lmE*PI;
         #if defined(USE_ENVMAP)
-        float so=clamp(pow(lmL*2.4,.55),.03,1.15); radiance+=getIBLRadiance(geometryViewDir,geometryNormal,material.roughness)*so;
+        float so=clamp(pow(lmL*2.4,.55),.03,1.15); vec3 spec=getIBLRadiance(geometryViewDir,geometryNormal,material.roughness)*so;
+        #ifdef GROUND
+        if(uReflOn>.5&&abs(vWPos.y)<.04){ vec4 q=uReflM*vec4(vWPos,1.); vec2 u=q.xy/q.w+(wN.xz-wG.xz)*.10; float lv=clamp(material.roughness*6.5-.25,0.,5.); vec3 rr=textureLod(uRefl,u,lv).rgb; spec=mix(rr,spec,smoothstep(.42,.75,material.roughness)); }
+        #endif
+        radiance+=spec;
         #endif
         // baked lights also leave a soft highlight
         { vec3 L=normalize((viewMatrix*vec4(dd,0.)).xyz); vec3 Hh=normalize(L+geometryViewDir); float r2=max(material.roughness,.16); float a2=r2*r2*r2*r2; float nh=saturate(dot(normal,Hh)); float dn=nh*nh*(a2-1.)+1.; reflectedLight.directSpecular+=lmE*material.specularColor*(a2/(PI*dn*dn))*saturate(dot(normal,L))*smoothstep(.35,.9,lmF)*.9; }`);
   };
-  m.customProgramCacheKey = () => 'world' + (tex ? 1 : 0) + (def.emit ? 1 : 0); return m;
+  m.customProgramCacheKey = () => 'world' + (tex ? 1 : 0) + (def.emit ? 1 : 0) + (def.win ? 'w' : '') + (def.wet ? def.wet.join() : ''); return m;
 }
 
 /** baked, untextured set dressing: colour, roughness/metal/emission and light all live in vertices */

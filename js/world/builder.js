@@ -122,7 +122,7 @@ export class Builder {
 export function pack(patches, hidden, dens, size) {
   const L = []; patches.forEach((p, i) => { if (hidden && hidden[i] || p.noBake) { p.r = null; return; } const w = Math.min(size - 2, Math.max(2, Math.ceil(p.w * dens * p.dens) + 1)), h = Math.min(size - 2, Math.max(2, Math.ceil(p.h * dens * p.dens) + 1)); p.r = { x: 0, y: 0, w, h, i, rot: false }; if (h > w) { p.r.rot = true; p.r.w = h; p.r.h = w; } L.push(p.r); });
   L.sort((a, b) => b.h - a.h || b.w - a.w || a.i - b.i); const sh = []; let y = 0;
-  for (const r of L) { let s = null; for (const q of sh) if (q.h >= r.h && q.x + r.w <= size && q.h <= r.h * 1.5 + 2) { s = q; break; } if (!s) { if (y + r.h > size) return false; s = { y, h: r.h, x: 0 }; y += r.h; sh.push(s); } r.x = s.x; r.y = s.y; s.x += r.w; }
+  for (const r of L) { const W = r.w + (r.w & 1), H = r.h + (r.h & 1); let s = null; for (const q of sh) if (q.h >= H && q.x + W <= size && q.h <= H * 1.5 + 2) { s = q; break; } if (!s) { if (y + H > size) return false; s = { y, h: H, x: 0 }; y += H; sh.push(s); } r.x = s.x; r.y = s.y; s.x += W; }
   return y / size;
 }
 /** lightmap uv of a patch-grid vertex (texel centres sit exactly on patch borders) */

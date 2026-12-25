@@ -1,0 +1,7 @@
+<!DOCTYPE html><meta charset=utf-8><style>html,body{margin:0;height:100%;background:#000}canvas{width:100vw;height:100vh;display:block}@font-face{font-family:'Black Han Sans';src:url(/assets/fonts/bhs.woff2)}</style><canvas id=c></canvas>
+<script type=importmap>{"imports":{"three":"/vendor/three/three.module.min.js"}}</script>
+<script type=module>
+import * as THREE from 'three';import {Gfx} from '/js/gfx/render.js';import {World} from '/js/world/world.js';
+const q=new URLSearchParams(location.search),n=(k,d)=>q.has(k)?q.get(k).split(',').map(Number):d;
+try{ await document.fonts.load("20px 'Black Han Sans'",'인쇄');const g=new Gfx(document.getElementById('c'));if(q.has('q'))g.setQuality(q.get('q'));g.resize(innerWidth,innerHeight);const w=await World.load(q.get('m')||'sujeong',g.r);g.setWorld(w);const c=n('cam',w.def.menu.cam),a=n('at',w.def.menu.at);g.cam.position.set(...c);g.cam.fov=n('fov',[70])[0];g.cam.updateProjectionMatrix();g.cam.lookAt(...a);if(q.has('e'))g.post.u.expo.value=+q.get('e');g.time=5;g.render(.016);g.render(.016);window.g=g;window.w=w;console.log('calls',g.r.info.render.calls,'tris',g.r.info.render.triangles);}catch(e){console.error(e.stack||e)}window.ready=true;
+</script>

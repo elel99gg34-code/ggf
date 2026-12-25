@@ -1,6 +1,6 @@
 """Procedural tiling PBR textures. usage: build_tex.py <outdir> [names]
 <name>_c.webp = sRGB albedo, <name>_n.webp = normal.xy + roughness.  Also writes avg.json (linear mean albedo, for the baker)."""
-import sys, os, json
+import math, sys, os, json
 import numpy as np
 from PIL import Image
 from scipy.ndimage import gaussian_filter, map_coordinates, distance_transform_edt
@@ -76,8 +76,11 @@ def corr(period, duty=.32, slope=.14, axis='x'):
 
 
 def rusty(c, h, r, seed, amt=.55, sc=6, base=None):
-    n = noise(sc, seed, 6); k = ss(amt, amt + .07, n); f = noise(48, seed + 2, 4); rc = np.stack([.20 + .16 * f, .075 + .07 * f, .025 + .03 * f], -1)
-    return mix(c, rc, k * .95), h - k * .5 + k * f * 1.2, r * (1 - k) + (.78 + .2 * f) * k, k
+    """corrosion: broken-up cores, pin-prick specks, a stained halo and runs below"""
+    n = noise(sc * 2, seed, 6, .62); m = noise(2, seed + 7, 4); k = ss(amt + .10, amt + .17, n + (m - .5) * .55); k = np.maximum(k, ss(.80, .86, noise(46, seed + 5, 3) + (m - .5) * .35) * .9); f = noise(48, seed + 2, 4)
+    run = sum(np.roll(k, i * 7, 0) * math.exp(-i / 7) for i in range(1, 24)) / 7; halo = np.clip(blur(k, 9) * 1.6 + run * .75 * (.5 + .8 * noise(3, seed + 9, 4, fy=2)), 0, 1)
+    rc = np.stack([.15 + .15 * f, .062 + .06 * f, .025 + .025 * f], -1); c = mix(c, c * np.array([.62, .42, .28]), halo * .75)
+    return mix(c, rc, k * .92), h - k * .5 + k * f * 1.2, r * (1 - k) + (.78 + .2 * f) * k + halo * (1 - k) * .10, k
 
 
 def T(name):
@@ -101,9 +104,9 @@ def T(name):
         c = mix(col((.56, .53, .44)) * (.86 + .28 * a[..., None]), np.array([.34, .32, .29]) * (.7 + .6 * f[..., None]), k); c = mix(c, (.12, .085, .05), np.clip(drips(s, 30, .6) * .42 + ss(.62, .8, noise(3, s + 7)) * .28, 0, 1)); ck = cracks(s, 14, .0011)
         return mix(c, (.09, .08, .07), ck * .7), -k * 3.2 + f * .8 + a * 1.5 - ck * 1.4, .72 + .2 * k + .06 * f - ed * .1
     if name == 'concrete':
-        a = noise(3, s, 7); f = noise(100, s + 1, 3); b = noise(14, s + 2, 4); c = col((.33, .32, .30)) * (.68 + .5 * a[..., None] + .16 * b[..., None]); pit = ss(.70, .76, noise(70, s + 3, 2)); H = f * .7 + b * 1.3 - pit * 2.2
+        a = noise(3, s, 7); f = noise(100, s + 1, 3); b = noise(14, s + 2, 4); c = col((.33, .32, .30)) * (.78 + .32 * a[..., None] + .12 * b[..., None]); pit = ss(.70, .76, noise(70, s + 3, 2)); H = f * .7 + b * 1.3 - pit * 2.2
         jl = np.minimum(np.abs((yy * 2) % 1 - .5) * 1, 1); j = ss(.004, .0015, np.minimum((yy * 2) % 1, 1 - (yy * 2) % 1) / 2); hx = np.abs((xx * 4 + .5) % 1 - .5) / 4; hy = np.abs((yy * 4) % 2 - 1) ; tie = ss(.011, .009, np.hypot(hx, (np.abs((yy * 2 + .5) % 1 - .5)) / 2))
-        c = mix(c, (.08, .075, .065), np.clip(drips(s, 26, .7) * .5 + j * .5 + tie * .75 + pit * .3, 0, 1)); return c, H - j * 3 - tie * 5, .80 + .1 * f - .18 * ss(.6, .8, a)
+        c = mix(c, (.08, .075, .065), np.clip(drips(s, 26, .7) * .5 + j * .5 + tie * .75 + pit * .10, 0, 1)); return c, H - j * 3 - tie * 5, .80 + .1 * f - .18 * ss(.6, .8, a)
     if name == 'concrete_floor':
         a = noise(3, s, 7); f = noise(120, s + 1, 3); ck = cracks(s, 9, .0013); st = ss(.54, .74, noise(5, s + 5, 6)); c = col((.27, .265, .25)) * (.68 + .54 * a[..., None] + .14 * f[..., None]); c = mix(c, (.05, .045, .04), np.clip(ck * .8 + st * .42, 0, 1)); return c, f * .75 + a * 1.6 - ck * 2.6, .70 + .16 * f - st * .34
     if name == 'asphalt':
