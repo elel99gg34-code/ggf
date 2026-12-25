@@ -23,8 +23,9 @@ export async function textThumb(make, W, H, opt) { const n = make(); await loadF
 
 const made = new Map();
 /** 템플릿 첫 쪽(또는 모든 쪽) 그림. 한 번 만든 것은 다시 쓴다 */
-export function templateThumb(tp, side = 300) {
-  const key = `${tp.id}@${side}`; if (!made.has(key)) made.set(key, (async () => { const pages = buildTemplate(tp); await Promise.all([loadFontsFor(pages[0].nodes), new Promise((r) => { onLibrary(r); })]); const page = buildTemplate(tp)[0]; const k = (side * ratio()) / Math.max(tp.w, tp.h); const c = makeCanvas(tp.w * k, tp.h * k); const g = c.getContext('2d'); g.setTransform(c.width / tp.w, 0, 0, c.height / tp.h, 0, 0); renderPage(g, page, { width: tp.w, height: tp.h }, { S: k, cache: null, until: Infinity }); return c; })());
+/** 템플릿 그림. 아주 긴 것도 글자가 보이도록 너비를 기준으로 만든다 */
+export function templateThumb(tp, wide = 220) {
+  const key = `${tp.id}@${wide}`; if (!made.has(key)) made.set(key, (async () => { const pages = buildTemplate(tp); await Promise.all([loadFontsFor(pages[0].nodes), new Promise((r) => { onLibrary(r); })]); const page = buildTemplate(tp)[0]; const k = (wide * ratio()) / tp.w; const c = makeCanvas(tp.w * k, tp.h * k); const g = c.getContext('2d'); g.setTransform(c.width / tp.w, 0, 0, c.height / tp.h, 0, 0); renderPage(g, page, { width: tp.w, height: tp.h }, { S: k, cache: null, until: Infinity }); return c; })());
   return made.get(key);
 }
 /** 이미 만든 그림을 새 캔버스로 복사한다 (같은 캔버스를 두 곳에 붙일 수 없다) */

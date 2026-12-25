@@ -52,7 +52,7 @@ export class App {
   /** 도형 하나를 다 그렸을 때: ‘계속 그리기’가 아니면 선택 도구로 돌아간다 */
   done(id) { if (this.opt(id, 'again')) this.store.select([]); else this.setTool('select'); }
   spec(tool, key) { return toolById[tool].options.find((o) => o.key === key); }
-  opt(tool, key) { const v = this.prefs.tools[tool]?.[key]; if (v !== undefined) return v; const o = this.spec(tool, key); if (!o) return undefined; return o.px ? Math.max(o.min || 1, Math.round(o.def * this.unit)) : o.def; }
+  opt(tool, key) { const v = this.prefs.tools[tool]?.[key]; if (v !== undefined) return v; const o = this.spec(tool, key); if (!o) return undefined; return o.px ? Math.max(o.min ?? 1, Math.round(o.def * this.unit)) : o.def; }
   setOpt(tool, key, value, silent = false) { this.prefs.tools[tool] = { ...this.prefs.tools[tool], [key]: value }; this.writePrefs(); this.emit('opt', { tool, key, value }); if (!silent) this.tools[tool].option?.(key, value); this.stage.invalidate('over'); }
 
   // ── 색 ──

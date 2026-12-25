@@ -43,7 +43,7 @@ function control(app, t, o) {
     default: { const b = btn(o.label, () => app.tools[t.id].option?.(o.key), { main: o.main }); return { el: b, set() {} }; }
   }
 }
-const ARRANGE = ['alignLeft', 'alignCenter', 'alignRight', 'alignTop', 'alignMiddle', 'alignBottom', '|', 'spaceX', 'spaceY', '|', 'group', 'ungroup', '|', 'front', 'forward', 'backward', 'back', '|', 'flipX', 'flipY', 'rotateRight', 'lock'];
+const ARRANGE = ['alignLeft', 'alignCenter', 'alignRight', 'alignTop', 'alignMiddle', 'alignBottom', '|', 'spaceX', 'spaceY', '|', 'group', 'ungroup', '|', 'front', 'forward', 'backward', 'back'];
 export function createOptionBar(app, { byId, usable }) {
   const bar = h('div.optionbar', { role: 'toolbar', 'aria-label': '도구 옵션' }); let live = [];
   const build = () => {

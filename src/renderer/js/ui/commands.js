@@ -83,6 +83,7 @@ export const COMMANDS = [
   C('clearGuides', '보기', '안내선 모두 지우기', '', (a) => a.store.patchPage({ guides: { v: [], h: [] } }, '안내선 지우기'), { icon: 'x', when: (a) => { const g = a.store.page.guides; return !!g && g.v.length + g.h.length > 0; } }),
   C('panels', '보기', '패널 숨기기 / 보이기', 'Ctrl+\\', (a) => { const on = a.prefs.leftOpen || a.prefs.rightOpen; a.setPref('leftOpen', !on); a.setPref('rightOpen', !on); }, { icon: 'panel-left' }),
   C('theme', '보기', '밝은 화면 / 어두운 화면', '', (a) => a.setTheme(a.prefs.theme === 'dark' ? 'light' : 'dark'), { icon: 'sun-moon' }),
+  ...[['templates', '템플릿 고르기', 'layout-template'], ['text', '텍스트 디자인 고르기', 'type'], ['elements', '요소·스티커 고르기', 'shapes'], ['uploads', '업로드한 사진 보기', 'cloud-upload'], ['background', '배경 고르기', 'wallpaper'], ['tools', '도구 60가지 보기', 'layout-grid']].map(([id, name, icon]) => C(`open-${id}`, '왼쪽 패널', name, '', (a) => a.openLeft(id), { icon })),
   C('palette', '도움말', '명령 찾기', 'Ctrl+K', (a) => a.ui.palette(), { icon: 'search', alt: 'Ctrl+/' }),
   C('shortcuts', '도움말', '단축키 보기', 'F1', (a) => a.ui.shortcuts(), { icon: 'keyboard', alt: 'Shift+/' }),
   C('about', '도움말', '프로그램 정보', '', (a) => a.ui.about(), { icon: 'info' }),

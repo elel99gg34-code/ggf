@@ -65,7 +65,7 @@ export function createInspector(app) {
     const num = (label, k, write, title, min) => bind(number({ label, value: box()[k], digits: 1, min, title, onChange: write }), () => box()[k]).el; const line = one()?.type === 'line';
     return section('위치와 크기', [
       h('div.grid2', num('X', 'x', move('x'), '가로 위치'), num('Y', 'y', move('y'), '세로 위치'), !line && num('W', 'w', size('w'), '너비', 1), !line && num('H', 'h', size('h'), '높이', 1)),
-      !line && one() && row(bind(number({ label: '회전', value: get('rot', 0), unit: '°', digits: 1, title: '회전 각도', onChange: (v) => patch({ rot: ((v % 360) + 360) % 360 }, '회전', { merge: 'rot' }) }), () => get('rot', 0)).el, cmd('rotateLeft'), cmd('rotateRight'), cmd('flipX'), cmd('flipY')),
+      !line && one() && row(bind(number({ label: '회전', value: get('rot', 0), unit: '°', digits: 1, title: '회전 각도', onChange: (v) => patch({ rot: ((v % 360) + 360) % 360 }, '회전', { merge: 'rot' }) }), () => get('rot', 0)).el, cmd('rotateLeft'), cmd('rotateRight'), cmd('flipX'), cmd('flipY')), one() && !line && btn('화면에 꽉 채우기', () => app.run('fillPage'), { icon: 'maximize', wide: true }),
     ], { id: 'place' });
   };
   const effects = () => {
@@ -148,7 +148,7 @@ export function createInspector(app) {
   const photoPart = () => {
     const n = one(); if (!n) return null; const swap = () => app.pickPhotoFor(n.id);
     if (!n.asset) return section('사진 틀', [btn('사진 넣기', swap, { icon: 'image-plus', main: true, wide: true }), h('p.note', '사진을 끌어다 놓아도 틀에 맞게 들어가요.')], { id: 'photo' });
-    return section('사진', [h('div.grid2.photo-acts', btn('사진 바꾸기', swap, { icon: 'image-up' }), btn('자르기', () => app.setTool('crop'), { icon: 'crop' }), btn('배경 제거', () => removeBackground(app, one()), { icon: 'x-bgremove' }), btn('배경으로', () => app.run('toBackground'), { icon: 'wallpaper' })), btn('사진 도구 모두 보기', () => app.openLeft('tools', '사진'), { icon: 'layout-grid', wide: true })], { id: 'photo' });
+    return section('사진', [h('div.grid2.photo-acts', btn('사진 바꾸기', swap, { icon: 'image-up' }), btn('자르기', () => app.setTool('crop'), { icon: 'crop' }), btn('배경 제거', () => removeBackground(app, one()), { icon: 'x-bgremove' }), btn('배경으로', () => app.run('toBackground'), { icon: 'wallpaper' })), btn('사진 도구 모두 보기', () => app.openLeft('tools', 'photo'), { icon: 'layout-grid', wide: true })], { id: 'photo' });
   };
   const photoShape = () => {
     const n = one(); if (!n) return null; const same = (a, b) => JSON.stringify(a || {}) === JSON.stringify(b || {}); const now = () => { const q = one(); if (!q || q.frame) return null; if (!q.mask || (q.mask.shape === 'rect' && q.mask.p?.r !== undefined)) return -1; return PHOTO_SHAPES.findIndex(([s, p]) => s === q.mask.shape && same(p, q.mask.p)); };
@@ -228,7 +228,6 @@ export function createInspector(app) {
     const l = sel(); const n = one(); const lock = iconToggle('lock', '잠그기 / 풀기', l.every((k) => k.locked), () => app.run('lock'), { key: 'Ctrl+L', size: 16 }); live.push(() => lock.set(sel().every((k) => k.locked))); const name = h('b'); const show = () => { name.textContent = one() ? nodeLabel(one()) : `${sel().length}개 선택`; }; show(); live.push(show);
     return h('div.insp-head', h('div.insp-name', name, n && h('span', TYPE_NAME[n.type])), lock.el, iconBtn('copy-plus', '복제', () => app.run('duplicate'), { key: 'Ctrl+D', size: 16 }), iconBtn('trash', '지우기', () => app.run('delete'), { key: 'Del', size: 16 }));
   };
-  const arrange = () => section('맞춤과 순서', [h('div.row.tight', ['alignLeft', 'alignCenter', 'alignRight', 'alignTop', 'alignMiddle', 'alignBottom'].map((id) => cmd(id))), h('div.row.tight', ['front', 'forward', 'backward', 'back'].map((id) => cmd(id)), h('i.bar-line'), store.sel.length > 2 && [cmd('spaceX'), cmd('spaceY')], one()?.type === 'group' ? cmd('ungroup') : store.sel.length > 1 && cmd('group'), one() && cmd('fillPage'))], { id: 'arrange' });
 
   /** 이 값이 달라지면 부품을 새로 만들어야 한다 */
   const structure = () => {
@@ -237,7 +236,7 @@ export function createInspector(app) {
   };
   const build = () => {
     live = []; const l = sel(); const types = new Set(l.map((n) => n.type)); let kids;
-    if (!l.length) kids = page(); else if (types.size === 1 && (l.length === 1 || ['text', 'shape', 'line', 'draw', 'path'].includes(l[0].type))) kids = [title(), arrange(), PARTS[l[0].type]?.(), effects(), place()]; else kids = [title(), arrange(), l.some((n) => n.type === 'text') && l.every((n) => n.type === 'text') && text(), together(), effects(), place()];
+    if (!l.length) kids = page(); else if (types.size === 1 && (l.length === 1 || ['text', 'shape', 'line', 'draw', 'path'].includes(l[0].type))) kids = [title(), PARTS[l[0].type]?.(), effects(), place()]; else kids = [title(), l.some((n) => n.type === 'text') && l.every((n) => n.type === 'text') && text(), together(), effects(), place()];
     clear(root, kids); refresh();
   };
   const refresh = () => { for (const f of live) f(); };

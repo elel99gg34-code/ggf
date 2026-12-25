@@ -99,7 +99,7 @@ export class TextEditor {
     this.store.patch([n.id], { spans: applySpan(n.spans, s, e, patch) }, label, { merge }); return true;
   }
   /** 커서나 고른 글자의 현재 서식 */
-  current() { const n = this.node; if (!n) return null; const [s, e] = this.range; return styleAt(n, s === e ? Math.max(0, s - 1) : s); }
+  current() { const n = this.node; if (!n) return null; const [s, e] = this.range; const st = styleAt(n, s === e ? Math.max(0, s - 1) : s); return { ...st, fill: st.fill ?? n.fill }; }
 
   // ── 그리기 ──
   screen(points) { const m = mul(this.store.scopeMatrix, nodeMatrix(this.node)); return points.map(([x, y]) => this.stage.toScreen(...apply(m, x, y))); }

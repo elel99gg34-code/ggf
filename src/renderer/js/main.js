@@ -1,6 +1,9 @@
 // 시작점: 화면을 조립하고 서로 이어 준다
 import { App } from './app.js';
+import { canvasOf } from './core/assets.js';
+import { make } from './core/doc.js';
 import { registerFonts, onFontsLoaded } from './core/fonts.js';
+import { library, paintVector } from './core/vector.js';
 import { bindClipboard } from './ui/clipboard.js';
 import { bindKeys, byId, run, usable } from './ui/commands.js';
 import { about, copyAsImage, exportDialog, palette, present, print, resizeDialog, scaleText, shortcuts } from './ui/dialogs.js';
@@ -49,4 +52,4 @@ addEventListener('drop', async (e) => {
 addEventListener('error', (e) => { if (/ResizeObserver/.test(e.message)) return; console.error(e.error || e.message); toast('문제가 생겼어요. 작업은 자동으로 저장돼 있어요', { kind: 'bad' }); });
 
 app.boot(); start.open(undefined, true); document.documentElement.classList.add('ready');
-if (new URLSearchParams(location.search).has('test')) window.app = app; // 자동 시험에서만 쓴다
+if (new URLSearchParams(location.search).has('test')) window.app = Object.assign(app, { make, testCanvas: canvasOf, lab: { library, paintVector } }); // 자동 시험에서만 쓴다

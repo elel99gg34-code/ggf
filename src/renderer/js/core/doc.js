@@ -1,6 +1,6 @@
 // 문서 모델: 만들기·찾기·바꾸기.  모든 변경은 새 객체를 돌려준다(실행취소가 공짜로 된다).
 import { uid } from './util.js';
-import { shapeRatio } from './shapes.js';
+import { SHAPES, shapeRatio } from './shapes.js';
 import { reflow } from './text.js';
 import { IDENTITY, apply, boundsOf, mul, nodeBounds, nodeMatrix, unionBounds } from './geometry.js';
 
@@ -124,5 +124,6 @@ export const TYPE_NAME = { shape: '도형', text: '글자', line: '선', image: 
 export function nodeLabel(n) {
   if (n.label) return n.label;
   if (n.type === 'text') return n.text.replace(/\s+/g, ' ').trim().slice(0, 24) || '빈 글상자';
+  if (n.type === 'shape' && (!n.name || n.name === '도형')) return SHAPES[n.shape]?.name || '도형';
   return n.name || TYPE_NAME[n.type] || '요소';
 }
