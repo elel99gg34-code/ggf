@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.bmp binary
+*.ico binary
+*.woff2 binary
+*.tflite binary
+*.webp binary

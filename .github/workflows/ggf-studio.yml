@@ -27,6 +27,9 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run dist
+      - name: 내용 지문 (다른 곳에서 만든 것과 견줄 때 쓴다)
+        shell: pwsh
+        run: Get-FileHash release/win-unpacked/resources/app.asar, 'release/win-unpacked/GGF Studio.exe', release/win-unpacked/THIRD-PARTY-NOTICES.txt -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" }
       - uses: actions/upload-artifact@v7
         with:
           name: GGF-Studio-Setup
@@ -56,10 +59,3 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: 화면 캡처, path: shots, if-no-files-found: ignore }
-      - name: 캡처를 작게 줄여 로그에 남기기 (임시)
-        if: always()
-        shell: pwsh
-        run: |
-          Add-Type -AssemblyName System.Drawing
-          $jpg = [Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object MimeType -eq 'image/jpeg'; $q = New-Object Drawing.Imaging.EncoderParameters 1; $q.Param[0] = New-Object Drawing.Imaging.EncoderParameter ([Drawing.Imaging.Encoder]::Quality), ([long]72)
-          $i = 0; Get-ChildItem shots/*.png | Sort-Object Name | ForEach-Object { $i++; $s = [Drawing.Image]::FromFile($_.FullName); $w = [Math]::Min(1280, $s.Width); $h = [int]($s.Height * $w / $s.Width); $d = New-Object Drawing.Bitmap $s, $w, $h; $m = New-Object IO.MemoryStream; $d.Save($m, $jpg, $q); $b = [Convert]::ToBase64String($m.ToArray()); for ($k = 0; $k -lt $b.Length; $k += 8000) { "SHOT|$i|" + $b.Substring($k, [Math]::Min(8000, $b.Length - $k)) } }
