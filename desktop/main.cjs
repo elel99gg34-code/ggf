@@ -26,7 +26,8 @@ const rouse = (v) => { if (v && awake < 0) awake = powerSaveBlocker.start('preve
 
 function open() {
   const m = recall(), area = screen.getPrimaryDisplay().workAreaSize, fit = Math.min(1, (area.width - 40) / 1600, (area.height - 80) / 900), size = Array.isArray(m.size) && m.size.every(Number.isFinite) ? m.size : [Math.round(1600 * fit), Math.round(900 * fit)];
-  win = new BrowserWindow({ width: size[0], height: size[1], minWidth: 480, minHeight: 320, useContentSize: true, show: false, fullscreen: m.full !== false, backgroundColor: '#17110e', title: '귀선', icon: process.platform === 'linux' ? path.join(__dirname, 'icon.png') : undefined, autoHideMenuBar: true, webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false, devTools: !app.isPackaged } });
+  const least = process.env.GWISEON_QUERY ? [320, 200] : [800, 450]; // 시험할 때만 더 작게
+  win = new BrowserWindow({ width: size[0], height: size[1], minWidth: least[0], minHeight: least[1], useContentSize: true, show: false, fullscreen: m.full !== false, backgroundColor: '#17110e', title: '귀선', icon: process.platform === 'linux' ? path.join(__dirname, 'icon.png') : undefined, autoHideMenuBar: true, webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false, devTools: !app.isPackaged } });
   win.once('ready-to-show', () => { win.show(); win.focus(); });
   win.on('page-title-updated', (e) => e.preventDefault());
   win.on('resized', () => { if (!win.isFullScreen() && !win.isMaximized()) keep({ ...recall(), size: win.getContentSize() }); });

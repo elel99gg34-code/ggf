@@ -16,6 +16,9 @@ const FOES = [
   ['flagship', '첫 바다의 주인. 해골 뱃머리로 물길을 가르며 돌진한다. 돌진이 끝나면 빈틈이 생긴다.', '백골대장선'], ['imugi', '천 년을 묵었으나 용이 되지 못했다. 벼락과 소용돌이를 부른다.', '이무기'], ['dragon', '해를 삼킨 용. 하늘과 바다를 오가며 검은 불을 토한다.', '흑룡'],
 ];
 
+// 좁은 화면인지. style.css의 같은 조건과 짝이다
+const SLIM = matchMedia('(max-width: 860px) and (min-height: 461px), (max-aspect-ratio: 1/1)');
+
 // 붓으로 쓴 제호
 export function logo(txt, H, vertical) {
   const n = [...txt].length, w = vertical ? H * 0.98 : H * 0.94 * n, h = vertical ? H * 0.94 * n : H * 1.02; const c = cv(Math.round(w), Math.round(h)), x = c.getContext('2d'), r = new Rng(77); x.font = `${H}px dokdo`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#17110e';
@@ -30,9 +33,9 @@ export class Menus {
     // 표제
     const t = A('title', '귀선'); this.lg = el('div.logo'); this.hj = el('div.hj2', null, ['龜船', '鬼船'].map((t, i) => el('span.' + 'ab'[i], null, [...t].map((c) => el('i', { text: c }))))); this.sl = seal('귀선', 132, '#b3291a', 'dokdo'); this.pc = el('span.purse');
     t.append(el('h1.sr', { text: '귀선' }), el('div.brand', null, this.lg, el('div.side', null, this.hj, el('div.seal', null, this.sl.canvas), el('p', { text: '해를 삼킨 바다, 마지막 거북선' }))), el('nav.mn', null, this.go = el('button.sail', { onclick: () => (G.save.run ? this.ui.start(0, G.save.run) : this.open('sail')) }, el('span', { text: '출항' }), this.at = el('small')), this.nw = el('button.lk', { text: '새로 출항', hidden: true, onclick: () => this.open('sail') }), el('button.lk', { text: '조선소', onclick: () => this.open('yard') }), el('button.lk', { text: '도감', onclick: () => this.open('codex') }), el('button.lk', { text: '설정', onclick: () => this.open('opts') }), el('claude-share', { hidden: true }, el('button.lk', { text: '공유' })), desk ? el('button.lk', { text: '끝내기', onclick: () => desk.quit() }) : null, this.pc));
-    A('sail', '난이도 고르기'); A('yard', '조선소'); A('codex', '도감'); A('opts', '설정'); A('pause', '일시정지'); this.tab = 'w';
+    A('sail', '난이도 고르기'); A('yard', '조선소'); A('codex', '도감'); A('opts', '설정'); A('pause', '일시정지'); this.tab = 'w'; SLIM.addEventListener('change', () => this.dress());
   }
-  dress() { const v = innerWidth / innerHeight > 0.9; if (this.lgv !== v) { this.lgv = v; this.lg.replaceChildren(logo('귀선', 420, v)); } this.sl.draw(); }
+  dress() { const v = !SLIM.matches; if (this.lgv !== v) { this.lgv = v; this.lg.replaceChildren(logo('귀선', 420, v)); } this.sl.draw(); }
   // 클로드 아티팩트 안에서만 있는 공유 단추를 깨운다. 다른 곳에서는 숨은 채로 남는다
   platform() { try { const p = window.claude && window.claude.use && window.claude.use('ui'); if (p && p.catch) p.catch(() => {}); } catch { /* 없으면 그만 */ } }
   title(on) { this.p.title.classList.toggle('on', on); if (on) { this.dress(); this.dock(); this.purse(); } }
