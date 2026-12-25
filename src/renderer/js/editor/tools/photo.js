@@ -1,7 +1,7 @@
 // 사진 도구 13종: 자르기, 자유 오리기, 마법봉, 배경 제거, 모자이크, 흐림, 선명, 밝게, 어둡게, 복제 도장, 잡티 제거, 픽셀 유동화, 원근 맞추기
 import { findNode } from '../../core/doc.js';
 import { apply, boundsOf, invert } from '../../core/geometry.js';
-import { clamp, makeCanvas, nextFrame, uid } from '../../core/util.js';
+import { clamp, makeCanvas, uid } from '../../core/util.js';
 import { assetFromCanvas, canvasOf, dropAsset, getAsset, load, mayHaveAlpha, putAsset } from '../../core/assets.js';
 import { cropFor, visibleRegion } from '../../core/render.js';
 import { photoWindow } from '../../core/frames.js';
@@ -125,23 +125,27 @@ export function wand(app) {
     },
   };
 }
-/** 배경 제거: 누른 물체를 AI 가 찾아 남기고 나머지를 지운다. 단색 배경은 색으로 지우는 방식도 있다 */
+/** 배경 제거: 누른 물체를 AI 가 찾아 남기고 나머지를 지운다. Shift 로 누르면 남길 물체를 더한다 */
 export function bgremove(app) {
+  let memo = null; // 방금 지운 결과: { id, asset: 결과 사진, base: 지우기 전 사진, mask }
   return {
-    cursor: 'crosshair', activate() { app.hint('남기고 싶은 사람이나 물건을 눌러 주세요'); },
+    cursor: 'crosshair', activate() { memo = null; app.hint('남기고 싶은 사람이나 물건을 눌러 주세요'); },
     async down(e) {
       const n = photoAt(app, e); if (!n) { needPhoto(app); return; }
-      const s = photoSpace(app.store, n); const [x, y] = s.toPixel(e.x, e.y); await removeBackground(app, n, { x: x / s.a.w, y: y / s.a.h }, app.opt('bgremove', 'mode'));
+      const s = photoSpace(app.store, n); const [x, y] = s.toPixel(e.x, e.y); const mode = app.opt('bgremove', 'mode'); const more = e.shift && mode === 'ai' && memo?.id === n.id && memo.asset === n.asset;
+      const r = await removeBackground(app, n, { x: x / s.a.w, y: y / s.a.h }, mode, more ? memo : null); if (r && mode === 'ai') { memo = { id: n.id, asset: nodeOf(app.store, n.id)?.asset, ...r }; app.hint('더 남길 곳이 있으면 Shift를 누른 채 눌러 주세요'); }
     },
   };
 }
-export async function removeBackground(app, n, point, mode = 'ai') {
-  const ok = await app.busy('배경을 지우는 중', () => replacePhoto(app, n, '배경 제거', async (c, g) => {
-    await nextFrame(); const d = g.getImageData(0, 0, c.width, c.height);
-    if (mode === 'color') { if (!borderErase(d, app.opt('bgremove', 'tol'))) return false; } else { const mask = await app.segment(c, point); if (!mask) return false; applyMask(d, mask); }
+/** 지웠으면 { base, mask }, 못 지웠으면 null */
+export async function removeBackground(app, n, point = { x: 0.5, y: 0.5 }, mode = 'ai', memo = null) {
+  let keep = null; const base = memo?.base || n.asset;
+  const ok = await app.busy('배경을 지우는 중', () => replacePhoto(app, { ...n, asset: base }, '배경 제거', async (c, g) => {
+    const d = g.getImageData(0, 0, c.width, c.height);
+    if (mode === 'color') { if (!borderErase(d, app.opt('bgremove', 'tol'))) return false; } else { const mask = await app.segment(c, point); if (!mask) return false; if (memo) for (let i = 0; i < mask.length; i++) mask[i] = Math.max(mask[i], memo.mask[i]); applyMask(d, mask); keep = mask; }
     g.putImageData(d, 0, 0); return true;
   }));
-  if (ok === false) app.toast('배경을 구분하지 못했어요. 다른 곳을 누르거나 방식을 바꿔 보세요'); return ok;
+  if (ok === false) app.toast('배경을 구분하지 못했어요. 다른 곳을 누르거나 방식을 바꿔 보세요'); return ok ? { base, mask: keep } : null;
 }
 
 /** 자유 오리기: 끌어서 두른 부분만 남긴다 */

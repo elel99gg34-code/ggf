@@ -1,0 +1,65 @@
+// 색 고르기 창: 단색(색판·색조·투명도·HEX), 그라디언트, 패턴, 질감
+import { hsvToRgb, normalizeHex, parseColor, rgbToHsv, toHex, withAlpha } from '../core/color.js';
+import { isNone, lin, mainColor, toCss } from '../core/fill.js';
+import { clamp, round } from '../core/util.js';
+import { PATTERNS, TEXTURES } from '../core/textures.js';
+import { clear, dragging, h, popover } from './dom.js';
+import { ic } from './icons.js';
+import { iconBtn, segmented, slider } from './controls.js';
+
+export const BASIC = ['#000000', '#3a3d45', '#7c808a', '#b9bcc4', '#e6e7eb', '#ffffff', '#ff5a3c', '#e8431f', '#ff8a00', '#ffc400', '#ffe873', '#fff6d6', '#1fa45b', '#00b894', '#8bd346', '#d8f5c0', '#0b7285', '#a5e6f0', '#1463ff', '#257de0', '#61b0ff', '#d6e9ff', '#3b2a8c', '#6a4ce2', '#a78bfa', '#e9e0ff', '#c2185b', '#ff4f8b', '#ff9ebb', '#ffe0ea', '#6b3e26', '#a8703c', '#d9b48f', '#f3e6d3', '#12324f', '#0f3d29'];
+export const GRADIENTS = [lin(135, '#ff5a3c', '#ffb347'), lin(135, '#ff4f8b', '#ff9a62'), lin(135, '#f857a6', '#6a4ce2'), lin(135, '#6a4ce2', '#1463ff'), lin(135, '#1463ff', '#00d2c8'), lin(135, '#00b894', '#c6f35a'), lin(135, '#ffd200', '#f7971e'), lin(135, '#ff9ebb', '#a78bfa'), lin(135, '#a5e6f0', '#e9e0ff'), lin(135, '#fff1c9', '#ffc2d6'), lin(180, '#0b1c3d', '#2f5fa8', '#f7b27a'), lin(180, '#1b1036', '#7a2f8f', '#ff8a5c'), lin(180, '#dff3ff', '#8cc9ff'), lin(180, '#fdfbfb', '#d7dde6'), lin(135, '#232526', '#5c636e'), lin(135, '#000000', '#434343'), lin(90, '#b8860b', '#fff3b0', '#b8860b'), lin(90, '#8e9eab', '#f4f7f8', '#8e9eab'), lin(135, '#12c2e9', '#c471ed', '#f64f59'), lin(90, '#ff5f6d', '#ffc371', '#7be495', '#56c5ff', '#b07cff'), lin(135, '#0f3d29', '#5fa35a'), lin(135, '#fceabb', '#f8b500'), lin(160, '#ffe3ec', '#ffffff'), lin(135, '#30e8bf', '#ff8235')];
+let recent = JSON.parse(localStorage.getItem('ggf.recent') || '[]');
+export function remember(c) { if (typeof c !== 'string' || isNone(c)) return; const k = c.toLowerCase(); recent = [k, ...recent.filter((v) => v !== k)].slice(0, 12); localStorage.setItem('ggf.recent', JSON.stringify(recent)); }
+/** 앱이 채워 주는 것: 문서에서 쓰인 색 */
+export const source = { documentColors: () => [] };
+
+/** 단색 고르기 묶음 */
+function solid({ value, alpha = true, onChange }) {
+  let c = rgbToHsv(parseColor(mainColor(value, '#ff5a3c'))); if (c.a === 0) c = { ...c, a: 1 };
+  const out = () => toHex(hsvToRgb(c)); const knob = h('i.knob'); const board = h('div.sv', { tabIndex: 0, role: 'slider', 'aria-label': '채도와 밝기' }, knob); const hue = h('div.hue', { tabIndex: 0, role: 'slider', 'aria-label': '색조' }, h('i.knob')); const fade = h('div.fade', { tabIndex: 0, role: 'slider', 'aria-label': '투명도' }, h('i.knob')); const hex = h('input.hex', { type: 'text', maxLength: 9, 'aria-label': '색 코드', spellcheck: false }); const pctIn = h('input.pct', { type: 'text', 'aria-label': '투명도', inputMode: 'numeric' });
+  const show = () => { const rgb = toHex(hsvToRgb({ ...c, a: 1 })); board.style.background = `linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,${toHex(hsvToRgb({ h: c.h, s: 1, v: 1, a: 1 }))})`; knob.style.left = `${c.s * 100}%`; knob.style.top = `${(1 - c.v) * 100}%`; knob.style.background = rgb; hue.firstChild.style.left = `${(c.h / 360) * 100}%`; hue.firstChild.style.background = `hsl(${c.h} 100% 50%)`; fade.style.setProperty('--c', rgb); fade.firstChild.style.left = `${c.a * 100}%`; if (document.activeElement !== hex) hex.value = rgb.slice(1).toUpperCase(); if (document.activeElement !== pctIn) pctIn.value = `${round(c.a * 100)}%`; };
+  const emit = (final) => { show(); onChange(out(), final); }; const at = (el, e) => { const r = el.getBoundingClientRect(); return [clamp((e.clientX - r.left) / r.width, 0, 1), clamp((e.clientY - r.top) / r.height, 0, 1)]; };
+  const wire = (el, fn) => { const go = (e) => { fn(...at(el, e)); emit(false); }; dragging(el, { down: (e) => { el.focus(); go(e); }, move: go, up: () => emit(true) }); }; wire(board, (x, y) => { c = { ...c, s: x, v: 1 - y }; }); wire(hue, (x) => { c = { ...c, h: Math.min(359.9, x * 360) }; }); wire(fade, (x) => { c = { ...c, a: round(x, 2) }; });
+  const keys = (el, fn) => el.addEventListener('keydown', (e) => { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key]; if (!d) return; e.preventDefault(); e.stopPropagation(); fn(...d.map((v) => v * (e.shiftKey ? 0.1 : 0.01))); emit(true); }); keys(board, (x, y) => { c = { ...c, s: clamp(c.s + x, 0, 1), v: clamp(c.v + y, 0, 1) }; }); keys(hue, (x, y) => { c = { ...c, h: clamp(c.h + (x + y) * 360, 0, 359.9) }; }); keys(fade, (x, y) => { c = { ...c, a: clamp(c.a + x + y, 0, 1) }; });
+  const set = (v, final = true, tell = true) => { const n = rgbToHsv(parseColor(v)); c = n.s === 0 || n.v === 0 ? { ...n, h: c.h } : n; show(); if (tell) onChange(out(), final); };
+  const typed = () => { const v = normalizeHex(hex.value); if (v) set(hex.value.replace('#', '').length > 6 ? v : withAlpha(v, c.a)); show(); }; hex.addEventListener('change', typed); hex.addEventListener('input', () => { if (hex.value.replace('#', '').length >= 6 && normalizeHex(hex.value)) { const v = normalizeHex(hex.value); set(v.length > 7 ? v : withAlpha(v, c.a)); } }); hex.addEventListener('focus', () => hex.select()); pctIn.addEventListener('change', () => { const v = parseFloat(pctIn.value); if (Number.isFinite(v)) { c = { ...c, a: clamp(v / 100, 0, 1) }; emit(true); } }); pctIn.addEventListener('focus', () => pctIn.select()); for (const i of [hex, pctIn]) i.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') i.blur(); });
+  const chips = (title, list) => list.length > 0 && h('div.chips-box', h('div.chips-title', title), h('div.chips', list.map((v) => h('button.chip', { type: 'button', title: v.toUpperCase(), 'aria-label': v, onclick: () => set(v) }, h('i', { style: { background: v } })))));
+  const drop = 'EyeDropper' in window && iconBtn('pipette', '화면에서 색 뽑기', async () => { try { const r = await new EyeDropper().open(); set(withAlpha(r.sRGBHex, c.a)); } catch { /* 취소 */ } }); show();
+  return { el: h('div.solid', board, h('div.picker-row', drop, h('div.picker-bars', hue, alpha && fade)), h('div.picker-row', h('span.hash', '#'), hex, alpha && pctIn), chips('이 디자인의 색', source.documentColors().slice(0, 18)), chips('최근에 쓴 색', recent), chips('기본 색', BASIC)), set: (v) => set(v, true, false) };
+}
+/** 그라디언트 고르기 묶음 */
+function gradientPane({ value, onChange }) {
+  let g = value?.s ? value : { ...lin(135, mainColor(value, '#ff5a3c'), '#ffc371') }; let on = 0; const box = h('div.grad'); const barC = h('div.grad-bar'); const emit = (final = true) => { draw(); onChange(g, final); };
+  const order = () => { const cur = g.s[on]; g = { ...g, s: [...g.s].sort((a, b) => a[0] - b[0]) }; on = g.s.indexOf(cur); };
+  const draw = () => {
+    barC.style.background = `linear-gradient(90deg, ${g.s.map(([o, c]) => `${c} ${o * 100}%`).join(',')})`;
+    clear(barC, g.s.map(([o, c], i) => { const k = h('button.stop', { type: 'button', class: i === on ? 'on' : '', style: { left: `${o * 100}%` }, 'aria-label': `색 ${i + 1}`, title: '끌어서 옮기고, 두 번 눌러 지워요' }, h('i', { style: { background: c } })); dragging(k, { down: (e) => { e.stopPropagation(); on = i; pick.set(g.s[i][1]); draw(); return { r: barC.getBoundingClientRect() }; }, move: (e, s) => { const v = clamp((e.clientX - s.r.left) / s.r.width, 0, 1); g = { ...g, s: g.s.map((q, j) => (j === on ? [round(v, 3), q[1]] : q)) }; order(); emit(false); }, up: () => onChange(g, true) }); k.addEventListener('dblclick', (e) => { e.stopPropagation(); if (g.s.length > 2) { g = { ...g, s: g.s.filter((_, j) => j !== i) }; on = 0; emit(); } }); return k; })); del.disabled = g.s.length < 3;
+  };
+  barC.addEventListener('pointerdown', (e) => { if (e.target !== barC) return; const r = barC.getBoundingClientRect(); const v = clamp((e.clientX - r.left) / r.width, 0, 1); const near = [...g.s].sort((a, b) => Math.abs(a[0] - v) - Math.abs(b[0] - v))[0]; const add = [round(v, 3), near[1]]; g = { ...g, s: [...g.s, add] }; on = g.s.length - 1; order(); pick.set(g.s[on][1]); emit(); });
+  const del = iconBtn('trash', '고른 색 지우기', () => { if (g.s.length > 2) { g = { ...g, s: g.s.filter((_, j) => j !== on) }; on = Math.max(0, on - 1); pick.set(g.s[on][1]); emit(); } }, { size: 16 }); const flip = iconBtn('arrow-left-right', '색 순서 뒤집기', () => { g = { ...g, s: g.s.map(([o, c]) => [round(1 - o, 3), c]).reverse() }; on = g.s.length - 1 - on; emit(); }, { size: 16 });
+  const pick = solid({ value: g.s[0][1], onChange: (c, final) => { g = { ...g, s: g.s.map((q, j) => (j === on ? [q[0], c] : q)) }; draw(); onChange(g, final); } });
+  const kind = segmented({ value: g.t, values: [['lin', '직선'], ['rad', '둥글게'], ['con', '빙 두르기']], onChange: (t) => { g = t === 'rad' ? { t, cx: 0.5, cy: 0.5, r: 0.72, s: g.s } : { t, a: g.a ?? 135, s: g.s }; ang.el.hidden = t === 'rad'; emit(); } }); const ang = slider({ label: '각도', min: 0, max: 360, value: g.a ?? 135, unit: '°', onChange: (a, f) => { g = { ...g, a }; draw(); onChange(g, f); } }); ang.el.hidden = g.t === 'rad'; draw();
+  box.append(h('div.grad-presets', GRADIENTS.map((p, i) => h('button', { type: 'button', title: `그라디언트 ${i + 1}`, 'aria-label': `그라디언트 ${i + 1}`, style: { background: toCss(p) }, onclick: () => { g = { ...p, ...(g.t !== 'lin' && { t: g.t, a: g.a, cx: g.cx, cy: g.cy, r: g.r }) }; on = 0; pick.set(g.s[0][1]); ang.set(g.a ?? 135); emit(); } }))), kind.el, ang.el, h('div.picker-row', barC, flip, del), pick.el); return { el: box, value: () => g };
+}
+const thumbs = new Map();
+/** 패턴·질감 견본 그림 */
+export function fillThumb(fill, size = 56) { const k = JSON.stringify([fill, size]); if (!thumbs.has(k)) { thumbs.set(k, toCss(fill)); if (thumbs.size > 400) thumbs.delete(thumbs.keys().next().value); } return thumbs.get(k); }
+function tilePane(kind, { value, onChange }) {
+  const pat = kind === 'pat'; const defs = Object.entries(pat ? PATTERNS : TEXTURES).filter(([, d]) => !d.hidden); let f = value?.t === kind ? value : pat ? { t: 'pat', p: 'dots', fg: mainColor(value, '#ff5a3c'), bg: '#fff3ec', k: 1 } : { t: 'tex', p: 'paper', k: 1 };
+  const grid = h('div.tiles'); const extra = h('div.stack'); const emit = (final = true) => { draw(); onChange(f, final); }; const colorsOf = (id) => (pat ? { fg: f.fg, bg: f.bg } : id === f.p ? { c1: f.c1, c2: f.c2 } : {});
+  const draw = () => clear(grid, defs.map(([id, d]) => h('button.tile', { type: 'button', class: id === f.p ? 'on' : '', title: d.name, 'aria-label': d.name, style: { background: fillThumb(pat ? { ...f, p: id, k: Math.min(f.k, 0.6) } : { t: 'tex', p: id, k: 0.5, ...colorsOf(id) }) }, onclick: () => { f = pat ? { ...f, p: id } : { t: 'tex', p: id, k: f.k }; paint(); emit(); } })));
+  const spot = (label, key, fallback) => h('button.swatch', { type: 'button', title: label, 'aria-label': label, onclick: (e) => { const b = e.currentTarget; openColorPicker(b, { value: f[key] || fallback, fills: false, none: pat && key === 'bg', onChange: (c, final) => { f = { ...f, [key]: c }; b.firstChild.style.background = isNone(c) ? '' : c; b.classList.toggle('none', isNone(c)); emit(final); } }); }, class: isNone(f[key] || fallback) ? 'none' : '' }, h('i', { style: { background: f[key] || fallback } }));
+  const paint = () => { const d = TEXTURES[f.p]?.c || []; clear(extra, h('div.picker-row', pat ? [h('span', '무늬'), spot('무늬 색', 'fg', '#000000'), h('span', '바탕'), spot('바탕 색', 'bg', 'none')] : [h('span', '색'), spot('첫 번째 색', 'c1', d[0]), spot('두 번째 색', 'c2', d[1])]), slider({ label: '크기', min: 20, max: 400, curve: 2, value: Math.round((f.k || 1) * 100), unit: '%', onChange: (v, final) => { f = { ...f, k: v / 100 }; onChange(f, final); } }).el); }; draw(); paint(); return { el: h('div.stack', extra, grid) };
+}
+
+/**
+ * 색 고르기 창을 연다.
+ *   fills: 그라디언트·패턴·질감 탭도 보여 준다,  none: ‘색 없음’ 버튼,  onChange(값, 끝났는지)
+ */
+export function openColorPicker(anchor, { value, fills = false, none = false, alpha = true, title = '', side = 'left', onChange, onClose }) {
+  let last = value; const tell = (v, final) => { last = v; onChange(v, final); }; const body = h('div.picker-body'); const kindOf = (v) => (v?.t === 'pat' ? 'pat' : v?.t === 'tex' ? 'tex' : v?.s ? 'grad' : 'solid'); let pop = null;
+  const show = (k) => { clear(body, (k === 'solid' ? solid({ value: last, alpha, onChange: tell }) : k === 'grad' ? gradientPane({ value: last, onChange: tell }) : tilePane(k, { value: last, onChange: tell })).el); pop?.place(); };
+  const tabs = fills && segmented({ value: kindOf(value), values: [['solid', '단색'], ['grad', '그라디언트'], ['pat', '패턴'], ['tex', '질감']], onChange: show }); show(fills ? kindOf(value) : 'solid');
+  pop = popover(anchor, h('div.picker', (title || none) && h('div.picker-top', h('b', title), none && h('button.btn.small', { type: 'button', onclick: () => { tell('none', true); pop.close(); } }, ic('ban', 15), '색 없음')), tabs && tabs.el, body), { side, className: 'picker-pop', onClose: () => { if (typeof last === 'string' && last !== value) remember(last); onClose?.(); } }); return pop;
+}

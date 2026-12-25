@@ -73,7 +73,7 @@ export async function addUserFont(name, buffer) {
   await face.load();
   document.fonts.add(face);
   if (!byFamily.has(family)) {
-    const info = { family, label: family, cat: '내 글꼴', files: {}, weights: [400], user: true };
+    const info = { family, label: family, cat: '내 글꼴', files: {}, weights: [400], user: true, data: buffer }; // data: 작업 파일에 함께 담기 위해 둔다
     FONTS.push(info);
     byFamily.set(family, info);
   }
