@@ -24,10 +24,10 @@ export function clearWorld(all = true) {
   for (const e of G.en) if (e.dispose) e.dispose(); G.en.length = 0; G.shots.length = 0; G.bul.length = 0; G.haz.length = 0; G.timers.length = 0; if (all) { G.souls.length = 0; G.picks.length = 0; } G.debris.length = 0; G.wrecks.length = 0; G.isles.length = 0; G.icx = NaN; G.boss = null; Waves.vortex.d = 0; Waves.vortex.tgt = 0; G.dark = 0; G.dir.shr = null; if (G.E) G.E.surf.clear();
 }
 export function startRun(diff = 1) {
-  clearWorld(); if (G.save) delete G.save.run; G.told = 0; G.D = DIFF[diff]; G.diff = diff; G.stat = newStat(); G.kills = 0; G.coins = 0; G.combo = 0; G.runT = 0; G.stage = 0; G.loop = 0; G.over = 0; G.win = 0; G.dying = 0; G.seed = Math.floor(rnd(1e6)); G.isleP = 0.3; newLoadout(); G.P.reset(); G.P.hp = G.P.S.hp; G.P.dashN = G.P.S.ramN; G.E.fx.gray = 0; G.lvLock = false; G.cardQ = 0; G.paid = 0; G.counted = 0; G.kc = {}; G.stageT = 0; G.flash = 0; G.slowT = 0; G.slow = 1; G.hs = 0; G.grayT = 0; G.blurT = 0; G.inp && G.inp.clear();
+  clearWorld(); if (G.save) delete G.save.run; G.told = 0; G.bonus = 0; G.D = DIFF[diff]; G.diff = diff; G.stat = newStat(); G.kills = 0; G.coins = 0; G.combo = 0; G.runT = 0; G.stage = 0; G.loop = 0; G.over = 0; G.win = 0; G.dying = 0; G.seed = Math.floor(rnd(1e6)); G.isleP = 0.3; newLoadout(); G.P.reset(); G.P.hp = G.P.S.hp; G.P.dashN = G.P.S.ramN; G.E.fx.gray = 0; G.lvLock = false; G.cardQ = 0; G.paid = 0; G.counted = 0; G.kc = {}; G.stageT = 0; G.flash = 0; G.slowT = 0; G.slow = 1; G.hs = 0; G.grayT = 0; G.blurT = 0; G.inp && G.inp.clear();
 }
 // 둘째 바다부터는 들어설 때의 배를 적어 둔다. 창을 닫거나 화면이 끊겨도 그 바다 어귀에서 잇는다
-const LOG = ['diff', 'stage', 'loop', 'runT', 'kills', 'coins', 'paid', 'told', 'counted'], SHIP = ['ramLv', 'brLv', 'level', 'xp', 'hp', 'gauge', 'revived', 'rr'];
+const LOG = ['diff', 'stage', 'loop', 'runT', 'kills', 'coins', 'paid', 'told', 'bonus', 'counted'], SHIP = ['ramLv', 'brLv', 'level', 'xp', 'hp', 'gauge', 'revived', 'rr'];
 const pick = (o, K) => Object.fromEntries(K.map((k) => [k, o[k] || 0]));
 function moor() { if (!G.save || (G.bot && !G.botUi)) return; const P = G.P; G.save.run = JSON.parse(JSON.stringify({ g: pick(G, LOG), p: pick(P, SHIP), wp: P.wp.map((w) => pick(w, ['id', 'lv', 'evo'])), ps: P.ps.map((p) => pick(p, ['id', 'lv'])), stat: G.stat, kc: G.kc })); save(); }
 const unmoor = () => { if (G.save && G.save.run) { delete G.save.run; save(); } };

@@ -3,7 +3,7 @@ name: 귀선 윈도우 설치 파일
 on:
   push:
     branches: ['claude/sleepy-newton-wp7io4']
-    paths: ['desktop/**', '.github/workflows/gwiseon-windows.yml']
+    paths: ['desktop/**', 'src/**', 'fonts/**', 'vendor/**', 'index.html', 'style.css', '.github/workflows/gwiseon-windows.yml']
   workflow_dispatch:
 permissions:
   contents: read
