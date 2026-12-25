@@ -1,0 +1,9 @@
+@import '../base.css';
+body { background: #000; cursor: crosshair; }
+#view { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+#hint { position: fixed; left: 50%; top: 24px; translate: -50% 0; padding: 9px 16px; border-radius: 10px; background: #17221d; color: #fff; font-weight: 600; pointer-events: none; white-space: nowrap; box-shadow: 0 6px 20px rgb(0 0 0 / .3); }
+#bar { position: fixed; left: 0; top: 0; display: flex; gap: 2px; padding: 5px; border-radius: 11px; background: #17221d; box-shadow: 0 8px 28px rgb(0 0 0 / .4); cursor: default; }
+#bar button { height: 34px; padding: 0 12px; border: 0; border-radius: 7px; background: none; color: #fff; font-weight: 600; white-space: nowrap; }
+#bar button:hover { background: rgb(255 255 255 / .14); }
+#bar .copy { background: #ffcd1c; color: #17221d; } #bar .copy:hover { background: #ffdb57; }
+#bar .cancel { color: #b8c6bf; }

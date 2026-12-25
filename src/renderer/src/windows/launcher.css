@@ -1,0 +1,14 @@
+html, body { background: transparent !important; }
+#root { padding: 8px 14px 18px; }
+.lc { display: flex; flex-direction: column; max-height: 100%; background: var(--surface); border-radius: 14px; overflow: hidden; box-shadow: 0 10px 14px rgb(0 0 0 / .22), 0 0 0 1px var(--line-2); }
+.lc-top { display: flex; align-items: center; gap: 12px; height: 58px; padding: 0 18px; flex: none; background: var(--mat); color: var(--blade); -webkit-app-region: drag; background-image: linear-gradient(var(--mat-line) 1px, transparent 1px), linear-gradient(90deg, var(--mat-line) 1px, transparent 1px); background-size: 29px 29px; }
+.lc-top input { -webkit-app-region: no-drag; flex: 1; min-width: 0; height: 100%; border: 0; outline: none; background: none; color: #fff; font-size: 18px; caret-color: var(--blade); }
+.lc-top input::placeholder { color: var(--on-mat-2); }
+.lc ul { padding: 6px; overflow: auto; }
+.lc li { display: flex; align-items: center; gap: 12px; height: 45px; padding: 0 12px 0 8px; border-radius: 9px; }
+.lc li[aria-selected='true'] { background: var(--tint); }
+.lc-ic { display: grid; place-items: center; width: 31px; height: 31px; flex: none; border-radius: 8px; background: var(--hover); color: var(--ink-2); }
+li[aria-selected='true'] .lc-ic { background: var(--mat); color: var(--blade); }
+.lc-t { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 10px; } .lc-t b { font-weight: 600; flex: none; max-width: 70%; user-select: none; } .lc-t small { color: var(--ink-3); font-size: 12.5px; user-select: none; }
+.lc-h { flex: none; color: var(--tint-ink); font-size: 12.5px; font-weight: 600; }
+.lc-err { padding: 9px 18px; background: var(--bad-tint); color: var(--bad); font-size: 13px; }

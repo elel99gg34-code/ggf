@@ -1,0 +1,10 @@
+html, body { background: transparent !important; }
+.bar { display: flex; align-items: center; gap: 6px; height: 48px; margin: 2px; padding: 0 7px 0 15px; border-radius: 12px; background: #17221d; color: #fff; -webkit-app-region: drag; }
+.bar i { width: 11px; height: 11px; border-radius: 50%; background: #ff5a4c; animation: p 1s infinite alternate; }
+@keyframes p { to { opacity: .3; } }
+[data-state='paused'] i { animation: none; background: #ffcd1c; }
+.bar output { flex: 1; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; user-select: none; }
+.bar button { -webkit-app-region: no-drag; height: 34px; padding: 0 11px; border: 0; border-radius: 7px; background: rgb(255 255 255 / .13); color: #fff; font-weight: 600; }
+.bar button:hover { background: rgb(255 255 255 / .22); }
+.bar #stop { background: #ff5a4c; color: #2a0703; }
+[data-state='saving'] button { display: none; }

@@ -1,0 +1,9 @@
+:root, .sticky { --c: #ffe27a; } [data-c='yellow'] { --c: #ffe27a; } [data-c='green'] { --c: #bfe6c8; } [data-c='blue'] { --c: #bcdcf5; } [data-c='pink'] { --c: #fbcad4; } [data-c='gray'] { --c: #dfe3e0; }
+.sticky { display: flex; flex-direction: column; height: 100%; background: var(--c); color: #1c211e; }
+.sticky header { display: flex; align-items: center; justify-content: space-between; height: 34px; padding: 0 4px; background: rgb(0 0 0 / .07); -webkit-app-region: drag; }
+.sticky header button { -webkit-app-region: no-drag; display: grid; place-items: center; width: 28px; height: 26px; border: 0; border-radius: 6px; background: none; color: #1c211e; }
+.sticky header button:hover { background: rgb(0 0 0 / .1); }
+.dots { display: flex; gap: 6px; opacity: 0; transition: opacity .15s; } .sticky:hover .dots, .dots:focus-within { opacity: 1; }
+.sticky .dots button { width: 16px; height: 16px; border-radius: 50%; background: var(--c); border: 1.5px solid rgb(0 0 0 / .3); } .sticky .dots button[aria-pressed='true'] { border-color: #1c211e; border-width: 2.5px; }
+.sticky textarea { flex: 1; width: 100%; padding: 12px 14px; border: 0; background: none; outline: none; resize: none; color: inherit; line-height: 1.6; font-size: 15px; }
+.sticky textarea::placeholder { color: rgb(0 0 0 / .5); }
