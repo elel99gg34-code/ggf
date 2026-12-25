@@ -7,8 +7,8 @@ const load = () => { for (const from of [require, createRequire('/opt/')]) { try
 
 /** 앱을 띄운다. errors 에는 화면에서 난 모든 오류가 쌓인다 */
 export async function open({ width = 1440, height = 900, scale = 1 } = {}) {
-  const { chromium } = load(); const server = await serve(); const browser = await chromium.launch(); const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: scale, acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write'] }); const page = await context.newPage(); const errors = [];
-  page.on('console', (m) => { if (m.type() === 'error' && !/^INFO:/.test(m.text())) errors.push(m.text()); }); page.on('pageerror', (e) => errors.push(e.stack || e.message));
+  const { chromium } = load(); const server = await serve(); const browser = await chromium.launch({ env: { ...process.env, LANG: 'C.UTF-8', LC_ALL: 'C.UTF-8' } }); const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: scale, acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write'] }); const page = await context.newPage(); const errors = [];
+  page.on('console', (m) => { if (m.type() === 'error' && !/^INFO:/.test(m.text())) errors.push(m.text()); }); page.on('filechooser', () => {}); /* 파일 창 가로채기를 늘 켜 둔다. 켜고 끄기를 되풀이하면 놓칠 때가 있다 */ page.on('pageerror', (e) => errors.push(e.stack || e.message));
   await page.goto(server.url); await page.waitForFunction(() => document.documentElement.classList.contains('ready') && window.app); return { page, context, browser, server, errors, async close() { await browser.close(); server.close(); } };
 }
 /** 새 작업을 만들고 편집 화면으로 간다 */

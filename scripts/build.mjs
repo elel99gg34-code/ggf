@@ -22,7 +22,7 @@ const iconPlugin = { name: 'ui-icons', setup(b) {
 
 const common = { bundle: true, minify: !dev, sourcemap: dev ? 'linked' : false, logLevel: 'warning', legalComments: 'none', charset: 'utf8' };
 await Promise.all([
-  build({ ...common, entryPoints: { app: at('src/renderer/js/main.js') }, outdir: web, format: 'esm', splitting: true, target: 'chrome140', plugins: [iconPlugin], loader: { '.json': 'json' }, chunkNames: 'chunks/[name]-[hash]' }),
+  build({ ...common, entryPoints: { app: at('src/renderer/js/main.js') }, outdir: web, format: 'esm', splitting: true, target: 'chrome140', alias: { gifenc: at('node_modules/gifenc/dist/gifenc.esm.js') /* 기본값은 CommonJS 라 이름으로 꺼낼 수 없다 */ }, plugins: [iconPlugin], loader: { '.json': 'json' }, chunkNames: 'chunks/[name]-[hash]' }),
   build({ ...common, entryPoints: [at('src/renderer/styles/app.css')], outfile: path.join(web, 'app.css'), target: 'chrome140' }),
   build({ ...common, entryPoints: { main: at('src/main/main.js'), preload: at('src/main/preload.js') }, outdir: out, outExtension: { '.js': '.cjs' }, format: 'cjs', platform: 'node', target: 'node22', external: ['electron'], define: { __VERSION__: JSON.stringify(version) } }),
 ]);

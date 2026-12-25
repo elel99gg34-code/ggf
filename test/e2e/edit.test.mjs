@@ -1,0 +1,64 @@
+// 편집 시험: 고르기·크기·회전, 글자 쓰기(한글 조합), 되돌리기, 그룹, 정렬, 복사, 페이지, 레이어
+import assert from 'node:assert/strict';
+import { after, before, beforeEach, test } from 'node:test';
+import { addPhoto, at, click, drag, fresh, nodes, open, settle } from './kit.mjs';
+
+let ui; let page;
+before(async () => { ui = await open(); page = ui.page; page.setDefaultTimeout(8000); });
+after(async () => { await ui?.close(); });
+beforeEach(async () => { ui.errors.length = 0; await fresh(page); });
+const state = (fn, arg) => page.evaluate(fn, arg);
+const near = (a, b, tol, msg = '값') => assert.ok(Math.abs(a - b) <= tol, `${msg}: ${a} 이(가) ${b} 근처(±${tol})여야 해요`);
+const clean = () => assert.deepEqual(ui.errors, []);
+const shape = (x, y, w, h, o = {}) => state(([X, Y, W, H, opt]) => window.app.insert(window.app.make.shape(opt.shape || 'rect', { w: W, h: H, ...opt }), { at: { x: X, y: Y } }).id, [x, y, w, h, o]);
+const text = (v, x, y, o = {}) => state(([s, X, Y, opt]) => window.app.insert(window.app.make.text(s, { size: 80, weight: 700, ...opt }), { at: { x: X, y: Y } }).id, [v, x, y, o]);
+const one = async (id) => state((i) => window.app.store.find(i), id);
+const handle = (id) => state((h) => { const { stage } = window.app; const r = stage.over.getBoundingClientRect(); const k = stage.selectionFrame().handles.find((q) => q.id === h); return [r.left + k.x, r.top + k.y]; }, id);
+const pull = async (h, dx, dy, hold = []) => { const [x, y] = await handle(h); for (const k of hold) await page.keyboard.down(k); await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + dx, y + dy, { steps: 5 }); await page.mouse.up(); for (const k of hold) await page.keyboard.up(k); };
+const ime = async (...steps) => { const cdp = await page.context().newCDPSession(page); for (const s of steps) await cdp.send('Input.imeSetComposition', { text: s, selectionStart: s.length, selectionEnd: s.length }); await cdp.send('Input.insertText', { text: steps.at(-1) }); await cdp.detach(); };
+
+test('모서리를 끌면 비율을 지키고, 옆을 끌면 한쪽만 늘어난다', async () => {
+  const id = await shape(540, 540, 300, 200); await pull('se', 80, 80, ['Control']); let n = await one(id); near(n.w / n.h, 1.5, 0.01, '비율'); assert.ok(n.w > 380); const { h } = n; await pull('e', 60, 0, ['Control']); n = await one(id); near(n.h, h, 0.01, '높이는 그대로'); assert.ok(n.w > 480); clean();
+});
+test('회전 손잡이와 Shift(15도씩)', async () => {
+  const id = await shape(540, 540, 300, 200); const [x, y] = await handle('rot'); const [cx, cy] = await at(page, 540, 540); await page.keyboard.down('Shift'); await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(cx - 150, cy + 4, { steps: 8 }); await page.mouse.up(); await page.keyboard.up('Shift'); const { rot } = await one(id); near(((rot % 360) + 360) % 360, 90, 0.01, '각도'); clean();
+});
+test('자석: 가운데로 옮기면 정확히 붙는다', async () => { const id = await shape(300, 540, 200, 200); await drag(page, [[300, 540], [536, 543]]); const n = await one(id); near(n.x + n.w / 2, 540, 0.01); near(n.y + n.h / 2, 540, 0.01); clean(); });
+test('글자 상자: 모서리는 글자 크기, 옆은 폭(줄바꿈)', async () => {
+  const id = await text('가나다라 마바사아 자차카타', 540, 540); const a = await one(id); await pull('e', -200, 0, ['Control']); let n = await one(id); assert.equal(n.size, a.size); assert.ok(n.w < a.w && n.h > a.h * 1.5, '폭이 줄면 줄이 바뀌어요'); assert.equal(n.autoW, false); await pull('se', 60, 60, ['Control']); n = await one(id); assert.ok(n.size > a.size); clean();
+});
+test('두 번 누르면 전부 골라서 고치고, 되돌리기로 돌아온다', async () => { const id = await text('안녕하세요', 540, 540); const [x, y] = await at(page, 540, 540); await page.mouse.dblclick(x, y); await page.keyboard.type('반가워'); assert.equal((await one(id)).text, '반가워'); await page.keyboard.press('Escape'); await page.keyboard.press('Control+z'); assert.equal((await one(id)).text, '안녕하세요'); await page.keyboard.press('Control+Shift+z'); assert.equal((await one(id)).text, '반가워'); clean(); });
+test('한글 조합 입력: 중간에 끊기지 않고 자모가 섞이지 않는다', async () => {
+  await state(() => window.app.setTool('text')); await click(page, 400, 500); await ime('ㅎ', '하', '한'); await ime('ㄱ', '그', '글'); await page.keyboard.press('Space'); await ime('ㄷ', '디', '딪', '디'); await ime('자', '재', '쟁', '재'); const id = (await nodes(page)).at(-1).id; assert.equal((await one(id)).text, '한글 디재'); await page.keyboard.press('Backspace'); await ime('ㅈ', '자', '작'); assert.equal((await one(id)).text, '한글 디작');
+  await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowLeft'); await ime('ㅂ', '바', '밝'); assert.equal((await one(id)).text, '한글 밝디작', '가운데에 끼워 넣기'); await page.keyboard.press('Escape'); clean();
+});
+test('조합 중에도 화면에 바로 보인다', async () => { await state(() => window.app.setTool('text')); await click(page, 400, 500); const cdp = await page.context().newCDPSession(page); await cdp.send('Input.imeSetComposition', { text: '가', selectionStart: 1, selectionEnd: 1 }); assert.equal((await nodes(page)).at(-1).text, '가'); await cdp.send('Input.insertText', { text: '가' }); await page.keyboard.press('Escape'); clean(); });
+test('글자 일부에만 색·굵기 입히기', async () => {
+  const id = await text('오늘의 메뉴', 540, 540); const [x, y] = await at(page, 540, 540); await page.mouse.dblclick(x, y); await page.keyboard.press('Home'); for (let i = 0; i < 3; i++) await page.keyboard.press('Shift+ArrowRight'); await state(() => window.app.styleText({ fill: '#ff0000' }, '글자색')); await page.keyboard.press('Control+u'); const n = await one(id); assert.deepEqual(n.spans.map((s) => [s.s, s.e]).flat().filter((v, i, l) => l.indexOf(v) === i).sort(), [0, 3]); assert.ok(n.spans.some((s) => s.fill === '#ff0000')); assert.ok(n.spans.some((s) => s.underline)); assert.notEqual(n.fill, '#ff0000');
+  await page.keyboard.press('Home'); await page.keyboard.type('아 '); const m = await one(id); assert.equal(m.text, '아 오늘의 메뉴'); await page.keyboard.press('Escape'); clean();
+});
+test('빈 글상자는 흔적 없이 사라진다', async () => { await state(() => window.app.setTool('text')); await click(page, 400, 500); await page.keyboard.press('Escape'); assert.equal((await nodes(page)).length, 0); assert.equal(await state(() => window.app.store.past.length), 0); clean(); });
+test('그룹: 묶고, 두 번 눌러 안의 것을 고르고, 푼다', async () => {
+  await shape(400, 500, 160, 160); await shape(640, 500, 160, 160, { fill: '#1463ff' }); await page.keyboard.press('Control+a'); await page.keyboard.press('Control+g'); let l = await nodes(page); assert.equal(l.length, 1); assert.equal(l[0].type, 'group'); await drag(page, [[400, 500], [400, 620]], { hold: ['Control'] }); [l] = [await nodes(page)]; near(l[0].y, 540, 2);
+  const [x, y] = await at(page, 640, 620); await page.mouse.dblclick(x, y); assert.equal(await state(() => window.app.store.scope.length), 1); assert.equal(await state(() => window.app.store.single.fill), '#1463ff'); await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); await page.keyboard.press('Control+a'); await page.keyboard.press('Control+Shift+g'); l = await nodes(page); assert.equal(l.length, 2); near(l[0].y, 540, 2); clean();
+});
+test('정렬과 간격 고르게', async () => { for (const [x, y] of [[200, 200], [420, 420], [900, 640]]) await shape(x, y, 100, 100); await page.keyboard.press('Control+a'); await page.keyboard.press('Alt+w'); let l = await nodes(page); assert.equal(new Set(l.map((n) => Math.round(n.y))).size, 1); await page.keyboard.press('Alt+Shift+H'); l = (await nodes(page)).sort((a, b) => a.x - b.x); near(l[1].x - l[0].x, l[2].x - l[1].x, 0.5, '간격'); clean(); });
+test('복사·붙여넣기·복제·잘라내기, 다른 페이지로도', async () => {
+  await shape(400, 400, 200, 200, { fill: '#00aa55' }); await page.keyboard.press('Control+c'); await page.keyboard.press('Control+v'); await settle(page, 150); assert.equal((await nodes(page)).length, 2); await page.keyboard.press('Control+d'); assert.equal((await nodes(page)).length, 3); await page.keyboard.press('Control+x'); await settle(page, 100); assert.equal((await nodes(page)).length, 2); await page.keyboard.press('Control+Enter'); assert.equal(await state(() => window.app.store.doc.pages.length), 2); assert.equal((await nodes(page)).length, 0); await page.keyboard.press('Control+v'); await settle(page, 150); assert.equal((await nodes(page))[0].fill, '#00aa55'); clean();
+});
+test('방향키 이동, 앞뒤 순서, 잠금, 숨기기', async () => {
+  const a = await shape(300, 300, 100, 100); const b = await shape(600, 300, 100, 100); await page.keyboard.press('ArrowRight'); await page.keyboard.press('Shift+ArrowDown'); const n = await one(b); near(n.x, 551, 0.01); near(n.y, 260, 0.01); await page.keyboard.press('Control+Shift+['); assert.deepEqual((await nodes(page)).map((q) => q.id), [b, a]); await page.keyboard.press('Control+l'); assert.equal((await one(b)).locked, true); await page.keyboard.press('Delete'); assert.equal((await nodes(page)).length, 2, '잠근 것은 지워지지 않아요'); await page.keyboard.press('Control+l'); await page.keyboard.press('Control+h'); assert.equal((await one(b)).hidden, true); clean();
+});
+test('되돌리기 100번을 해도 처음 상태로 돌아오고, 다시 실행하면 끝 상태가 된다', async () => {
+  const first = JSON.stringify(await nodes(page)); for (let i = 0; i < 30; i++) await shape(100 + i * 25, 300 + (i % 7) * 40, 60, 60); await page.keyboard.press('Control+a'); await page.keyboard.press('Control+g'); await page.keyboard.press('Control+d'); const last = JSON.stringify(await nodes(page)); await state(() => { for (let i = 0; i < 100; i++) window.app.run('undo'); }); assert.equal(JSON.stringify(await nodes(page)), first); await state(() => { for (let i = 0; i < 100; i++) window.app.run('redo'); }); assert.equal(JSON.stringify(await nodes(page)), last); clean();
+});
+test('페이지: 추가·복제·이동·지우기', async () => { await shape(300, 300, 100, 100); await page.keyboard.press('Control+Shift+d'); assert.equal((await nodes(page)).length, 1); await page.keyboard.press('Control+Enter'); assert.equal(await state(() => window.app.store.index), 2); await page.keyboard.press('PageUp'); await page.keyboard.press('PageUp'); assert.equal(await state(() => window.app.store.index), 0); await state(() => window.app.run('pageDelete')); assert.equal(await state(() => window.app.store.doc.pages.length), 2); await page.keyboard.press('Control+z'); assert.equal(await state(() => window.app.store.doc.pages.length), 3); clean(); });
+test('레이어 창: 순서 끌기, 이름 바꾸기, 눈·자물쇠', async () => {
+  const a = await shape(300, 300, 100, 100); const b = await text('제목', 600, 300); await page.click('.right-tabs button >> nth=1'); const rows = () => page.$$eval('.layers .layer', (l) => l.map((e) => e.dataset.id)); assert.deepEqual(await rows(), [b, a]); const [ra, rb] = [await page.locator(`.layer[data-id="${a}"]`).boundingBox(), await page.locator(`.layer[data-id="${b}"]`).boundingBox()]; await page.mouse.move(ra.x + 80, ra.y + 15); await page.mouse.down(); await page.mouse.move(rb.x + 80, rb.y + 10, { steps: 4 }); await page.mouse.move(rb.x + 80, rb.y + 3, { steps: 3 }); await page.mouse.up(); await settle(page); assert.deepEqual(await rows(), [a, b]); assert.deepEqual((await nodes(page)).map((n) => n.id), [b, a]);
+  await page.dblclick(`.layer[data-id="${a}"] .layer-name`); await page.keyboard.press('Control+a'); await page.keyboard.type('빨간 네모'); await page.keyboard.press('Enter'); assert.equal((await one(a)).label, '빨간 네모'); await page.hover(`.layer[data-id="${b}"]`); await page.click(`.layer[data-id="${b}"] [aria-label*="숨기"]`); assert.equal((await one(b)).hidden, true); await page.click('.right-tabs button >> nth=0'); clean();
+});
+test('Alt로 가운데 기준, Shift로 비율 없이', async () => { const id = await shape(540, 540, 200, 200); await pull('se', 54, 54, ['Alt', 'Control']); let n = await one(id); near(n.x + n.w / 2, 540, 0.5); assert.ok(n.w > 380); await pull('se', 60, 0, ['Shift', 'Control']); n = await one(id); assert.ok(n.w > n.h + 80, `${n.w} ${n.h}`); clean(); });
+test('사진 틀에 사진 채우기와 안에서 옮기기', async () => { const id = await state(() => window.app.insert(window.app.make.image(null, { w: 400, h: 400, mask: { shape: 'heart' } }), { at: { x: 540, y: 540 } }).id); await addPhoto(page); const [photo] = (await nodes(page)).filter((n) => n.id !== id); await state(([f, a]) => window.app.fillFrame(f, { id: a }), [id, photo.asset]); const n = await one(id); assert.equal(n.asset, photo.asset); assert.equal(n.mask.shape, 'heart'); clean(); });
+test('작은 창(1024×640)에서도 도구와 패널이 화면 안에 있다', async () => {
+  await page.setViewportSize({ width: 1024, height: 640 }); await settle(page, 200); const out = await page.$$eval('.topbar button, .rail button, .tool-strip button, .optionbar button', (l) => l.filter((e) => e.offsetParent).map((e) => [e.getAttribute('aria-label') || e.textContent, e.getBoundingClientRect()]).filter(([, r]) => r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || r.left < -1).map(([n]) => n)); await page.setViewportSize({ width: 1440, height: 900 }); assert.deepEqual(out, []); clean();
+});
