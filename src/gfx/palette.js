@@ -3,7 +3,7 @@ import { U, lin } from './shared.js';
 import { Waves } from './waves.js';
 import { lerp, DEG } from '../core/math.js';
 
-const dir = (az, el) => [Math.sin(az * DEG) * Math.cos(el * DEG), Math.sin(el * DEG), Math.cos(az * DEG) * Math.cos(el * DEG)];
+export const dir = (az, el) => [Math.sin(az * DEG) * Math.cos(el * DEG), Math.sin(el * DEG), Math.cos(az * DEG) * Math.cos(el * DEG)];
 
 const base = {
   key: dir(-40, 38), keyC: lin('#ffffff', 1.1), ambU: lin('#8fb4c8', 0.75), ambD: lin('#4a5a70', 0.6), rim: lin('#ffffff', 0.5), ink: lin('#120f12'),
@@ -59,7 +59,7 @@ export const PAL = {
     ...base, key: dir(20, 30), keyC: lin('#ffe2b0', 1.25), ambU: lin('#c4b49a', 0.72), ambD: lin('#5a5a78', 0.62), rim: lin('#fff0c8', 0.9),
     fog: lin('#f3d49a'), fogP: [100, 430, 0.03, 0.4], top: lin('#3d7fa8'), mid: lin('#e6b98a'), hor: lin('#fbe2a4'), glowD: dir(-18, 7), glow: lin('#ffb45c', 0.9),
     mA: lin('#2f6a94'), mB: lin('#469070'), mC: lin('#b5793c'), mM: lin('#f6dca2'), deep: lin('#10506a'), shal: lin('#3c9f98'), sss: lin('#ffd890', 0.5),
-    refl: 0.65, sunD: dir(-18, 8), sunP: [0.07, 1, 0, 1], moonD: dir(24, 12), cl: [0.5, 1, 0, 1], clA: lin('#fff0cc'), clB: lin('#e0a880'), wave: 0.8, oc: [0.9, 1, 0.9, 1.7], bloom: 0.95, exp: 1.04,
+    refl: 0.65, sunD: dir(-19, 5), sunP: [0.108, 1, 0, 1], sunC: lin('#e23a1c', 1.35), moonD: dir(24, 13), moonP: [0.052, 1, 0.35, 1.0], cl: [0.5, 1, 0, 1], clA: lin('#fff0cc'), clB: lin('#e0a880'), wave: 0.8, oc: [0.9, 1, 0.9, 1.7], bloom: 0.95, exp: 1.04,
   },
 };
 

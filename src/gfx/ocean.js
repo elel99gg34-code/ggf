@@ -25,7 +25,8 @@ function polarGrid(A, B) {
 
 export const G_SKYREFL = /* glsl */`
 uniform sampler2D uPanoT; uniform vec3 uMtA,uMtB,uMtC,uMtMist,uMtInk;
-vec2 panoUV(vec3 d){ float a=atan(d.x,d.z); float u=a+${PANO_WARP.toFixed(2)}*sin(a); return vec2(u/6.2831853+.5,d.y/max(length(d.xz),.001)/${PANO_E.toFixed(2)}); }
+float seam(float u,float v){ return fwidth(u)<=fwidth(v)+1e-5?u:v; }
+vec2 panoUV(vec3 d){ float a=atan(d.x,d.z); float u=(a+${PANO_WARP.toFixed(2)}*sin(a))/6.2831853+.5; return vec2(seam(u,fract(u+.5)-.5),d.y/max(length(d.xz),.001)/${PANO_E.toFixed(2)}); }
 vec4 mountains(vec4 t, vec3 fogC){
   vec3 c=mix(uMtA,uMtB,smoothstep(.12,.55,t.g)); c=mix(c,uMtC,smoothstep(.62,.95,t.g));
   c=mix(c,uMtInk,t.r*.85); c=mix(c,mix(uMtMist,fogC,smoothstep(.55,1.,t.b)),t.b); return vec4(c,t.a); }

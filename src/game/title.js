@@ -1,7 +1,7 @@
 // 표제 그림, 서막, 종장
 import * as THREE from '../../vendor/three.module.min.js';
 import { G, sfx, shake, floatShip, Waves, after } from './core.js';
-import { setPal } from '../gfx/palette.js';
+import { PAL, dir, setPal } from '../gfx/palette.js';
 import { put } from './assets.js';
 import { Lights } from '../gfx/shared.js';
 import { DECAL as D } from '../gfx/surface.js';
@@ -47,7 +47,7 @@ export function prologue(ui, done) {
 // ---------------- 종장: 해가 돌아온다
 export function epilogue(ui, done) {
   const P = G.P, x0 = P.x, z0 = P.z; G.mode = 'title'; G.en.length = 0; G.bul.length = 0; G.haz.length = 0; G.isles = []; const h0 = P.h, h1 = -18 * DEG; let t = 0, x = x0, z = z0, h = h0, over = false; const L = Array.from({ length: 26 }, () => ({ a: rnd(TAU), d: rnd(18, 90), s: rnd() })), W = Array.from({ length: 34 }, () => ({ a: rnd(TAU), d: rnd(14, 100), s: rnd(), dl: rnd(9) })); const end = () => { if (over) return; over = true; ui.skip = null; ui.caption(null); done(); }; G.titleOff = () => { G.titleStep = G.titleDraw = G.titleOff = null; }; ui.skip = end; const cap = [[1.0, '검은 용이 물 밑으로 가라앉자, 삼켰던 해가 떠올랐다.'], [6.2, '떠돌던 배들이 하나둘 등불을 끄고 잠들었다.'], [11.2, '거북선은 뱃머리를 돌려, 노래를 부르며 돌아갔다.']]; let ci = 0;
-  G.titleStep = (dt) => { t += dt; while (!over && ci < cap.length && cap[ci][0] <= t) ui.caption(cap[ci++][1]); h = h + clamp((((h1 - h + Math.PI) % TAU) + TAU) % TAU - Math.PI, -0.5 * dt, 0.5 * dt); const sp = 8; x += Math.sin(h) * sp * dt; z += Math.cos(h) * sp * dt; P.dead = false; P.hp = P.S.hp; sail(x, z, h, sp, dt); if (t > 17) end(); };
+  G.titleStep = (dt) => { t += dt; PAL.dawn.sunD = dir(-19, lerp(5, 16.5, ease.io2(clamp(t / 10)))); while (!over && ci < cap.length && cap[ci][0] <= t) ui.caption(cap[ci++][1]); h = h + clamp((((h1 - h + Math.PI) % TAU) + TAU) % TAU - Math.PI, -0.5 * dt, 0.5 * dt); const sp = 8; x += Math.sin(h) * sp * dt; z += Math.cos(h) * sp * dt; P.dead = false; P.hp = P.S.hp; sail(x, z, h, sp, dt); if (t > 17) end(); };
   G.titleDraw = () => { cranes(t + 14, 7, x + Math.sin(h1) * 110, 38, z + Math.cos(h1) * 110, h1 + 1.5, 10); for (const q of L) { const lx = x0 + Math.sin(q.a) * q.d + Math.sin(h1) * 60, lz = z0 + Math.cos(q.a) * q.d + Math.cos(h1) * 60, k = smooth(2, 5, t - q.s * 2), y = Waves.height(lx, lz); if (k <= 0) continue; put('lotus', lx, y - 1.6 * (1 - k), lz, q.a + t * 0.05, 0, 0, 0.9, 0, 0, q.s); G.fx.sprite(0, lx, y + 1.0, lz, 2.6 * k, 1.5, 0.8, 0.25, 0.7); } for (const w of W) { const k = clamp((t - w.dl) / 7); if (k <= 0 || k >= 1) continue; const wx = x0 + Math.sin(w.a) * w.d + Math.sin(h1) * 50 + Math.sin(t + w.s * 9) * 2, wz = z0 + Math.cos(w.a) * w.d + Math.cos(h1) * 50; G.fx.sprite(1, wx, 1 + k * k * 60, wz, 2.0, 0.5, 1.5, 1.2, (1 - k) * smooth(0, 0.1, k), w.s); } };
   G.cam.rel = 0; G.cam.cine((s) => { const k = ease.io2(clamp(s / 16)), a = h1 + lerp(0.5, -0.32, k), d = lerp(48, 62, k); return { p: [x - Math.sin(a) * d, lerp(9, 17, k), z - Math.cos(a) * d], l: [x + Math.sin(h1) * 40, lerp(12, 15, k), z + Math.cos(h1) * 40], f: 50 }; }, 2.2); void damp;
 }

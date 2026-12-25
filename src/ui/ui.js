@@ -47,7 +47,7 @@ export class UI {
   settle(win) { const S = G.save, k = DIFF[G.diff].coin * (1 + (G.P.S.coin - 1)); let c = Math.round((G.coins + G.kills * 0.05 + G.stat.bosses.length * 60 + (win ? 250 : 0)) * k) - (G.paid || 0); c = Math.max(0, c); G.paid = (G.paid || 0) + c; S.coins += c; if (!G.counted) { S.runs++; G.counted = 1; } if (win) S.wins++; for (const t in G.stat.kills) S.foes[t] = (S.foes[t] || 0) + G.stat.kills[t] - (G.kc?.[t] || 0); G.kc = { ...G.stat.kills }; const b = S.best; b.t = Math.max(b.t, G.runT); b.kills = Math.max(b.kills, G.kills); b.stage = Math.max(b.stage, G.stat.bosses.length); b.combo = Math.max(b.combo, G.stat.maxCombo); save(); return c; }
   result(win) { const c = this.settle(win); this.hud.show(false); this.tip(null); this.diary.open(win, c); if (win && G.au) G.au.play('gong'); }
   again() { this.wipe(() => { if (G.au) G.au.duck(0); this.diary.close(); startRun(G.diff); this.launch(); }); }
-  deeper() { this.wipe(() => { this.diary.close(); G.loop++; G.win = 0; G.P.inv = 3; G.mode = 'play'; startStage(G.loop * 3, false); G.cam.release(0); G.cam.shot = null; G.cam.rel = 0; G.cam.snap(); this.hud.show(true); }); }
+  deeper() { this.wipe(() => { this.diary.close(); G.loop++; G.win = 0; G.lvLock = false; G.P.inv = 3; G.mode = 'play'; startStage(G.loop * 3, false); G.cam.release(0); G.cam.shot = null; G.cam.rel = 0; G.cam.snap(); this.hud.show(true); }); }
   quit() { this.wipe(() => { this.settle(false); this.goHome(); }); }
   home() { this.wipe(() => this.goHome()); }
   goHome() { if (G.au) G.au.duck(0); this.diary.close(); this.menus.closeAll(); this.hud.show(false); this.hud.boss(null); this.tip(null); this.tq = null; clearWorld(); enterTitle(); this.menus.title(true); }
