@@ -35,6 +35,23 @@ test('이름을 한꺼번에 바꾸고 되돌린다', async () => {
   await expect.poll(() => readdirSync(d).sort()).toEqual(['IMG_1.jpg', 'IMG_10.jpg', 'IMG_2.jpg', '여행 메모.txt'])
 })
 
+test('이름을 서로 맞바꾸고, 중간이 막혀도 파일을 잃지 않는다', async () => {
+  const d = folder('chain')
+  const read = () => Object.fromEntries(readdirSync(d).sort().map((n) => [n, readFileSync(join(d, n), 'utf8')]))
+  const go = (m: [string, string][]) => call<{ done: number; failed: { path: string; error: string }[] }>(r, 'files.rename', m.map(([a, b]) => [join(d, a), b]))
+  for (const n of ['1', '2', '3', '4', '5']) writeFileSync(join(d, `${n}.txt`), `내용 ${n}`)
+  // 맞바꾸기
+  expect(await go([['1.txt', '2.txt'], ['2.txt', '1.txt']])).toEqual({ done: 2, failed: [] })
+  expect(read()).toMatchObject({ '1.txt': '내용 2', '2.txt': '내용 1' })
+  await go([['1.txt', '2.txt'], ['2.txt', '1.txt']])
+  // 4는 고르지 않은 파일이라 3 → 4가 막히고, 앞의 것도 차례로 막힌다. 5 → 6만 된다.
+  const x = await go([['1.txt', '2.txt'], ['2.txt', '3.txt'], ['3.txt', '4.txt'], ['5.txt', '6.txt']])
+  expect(x.done).toBe(1); expect(x.failed.length).toBe(3)
+  expect(read()).toEqual({ '1.txt': '내용 1', '2.txt': '내용 2', '3.txt': '내용 3', '4.txt': '내용 4', '6.txt': '내용 5' })
+  // 한 칸씩 밀기
+  expect((await go([['1.txt', '2.txt'], ['2.txt', '3.txt'], ['3.txt', '4.txt'], ['4.txt', '5.txt']])).failed).toEqual([])
+  expect(read()).toEqual({ '2.txt': '내용 1', '3.txt': '내용 2', '4.txt': '내용 3', '5.txt': '내용 4', '6.txt': '내용 5' })
+})
 test('중복 파일을 찾는다', async () => {
   const d = folder('dup'); const e = folder('dup/안쪽')
   const big = Buffer.alloc(300_000, 7)

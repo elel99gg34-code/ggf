@@ -1,6 +1,6 @@
 import { app, safeStorage } from 'electron'
 import { randomUUID } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
 const all = new Set<Store<unknown>>()
@@ -48,7 +48,9 @@ export class Store<T> {
     const data = this.secret ? Buffer.concat([Buffer.from([locked ? 1 : 0]), locked ? safeStorage.encryptString(text) : Buffer.from(text)]) : text
     mkdirSync(dirname(this.file), { recursive: true })
     const tmp = `${this.file}.${process.pid}.tmp`
-    writeFileSync(tmp, data)
+    // 이름을 바꾸기 전에 디스크까지 내려보낸다. 그래야 갑자기 전원이 꺼져도 빈 파일이 남지 않는다.
+    const fd = openSync(tmp, 'w')
+    try { writeFileSync(fd, data); fsyncSync(fd) } finally { closeSync(fd) }
     renameSync(tmp, this.file)
   }
 }

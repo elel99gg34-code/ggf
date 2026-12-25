@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { call, gone, open, other, shot, shots, start, type Run } from './app'
 
@@ -111,6 +111,16 @@ test('전역 단축키로 캡처와 메모를 연다', async () => {
   await r.page.waitForTimeout(300)
   sendKeys('^+t')
   await expect.poll(async () => (await peerWin()).topmost).toBe(true)
+})
+test('다른 프로그램이 잡고 있는 파일이 끼어 있어도 이름 바꾸기가 파일을 잃지 않는다', async () => {
+  const d = join(dir, '잠긴 파일'); mkdirSync(d)
+  for (const n of ['1', '2', '3', '4']) writeFileSync(join(d, `${n}.txt`), `내용 ${n}`)
+  const hold = spawn('pwsh', ['-NoProfile', '-Command', `$f = [IO.File]::Open('${join(d, '3.txt')}', 'Open', 'Read', 'None'); 'held'; Start-Sleep 60`])
+  await new Promise<void>((ok) => hold.stdout.on('data', (b: Buffer) => { if (String(b).includes('held')) ok() }))
+  const x = await call<{ done: number; failed: unknown[] }>(r, 'files.rename', [['1', '2'], ['2', '3'], ['3', '9'], ['4', '5']].map(([a, b]) => [join(d, `${a}.txt`), `${b}.txt`]))
+  const gone = new Promise((ok) => hold.once('exit', ok)); hold.kill(); await gone
+  expect(x.done).toBe(1); expect(x.failed.length).toBe(3)
+  expect(Object.fromEntries(readdirSync(d).sort().map((n) => [n, readFileSync(join(d, n), 'utf8')]))).toEqual({ '1.txt': '내용 1', '2.txt': '내용 2', '3.txt': '내용 3', '5.txt': '내용 4' })
 })
 test('시작 프로그램을 끄고 켠다', async () => {
   const RUN = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'

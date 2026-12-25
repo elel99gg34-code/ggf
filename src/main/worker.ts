@@ -56,6 +56,9 @@ async function hashFile(path: string, algo: string, limit?: number, onBytes?: (n
   return h.digest('hex')
 }
 
+/** 원드라이브처럼 클라우드에만 있는 파일. 내용을 읽으면 통째로 내려받게 되니 건너뛴다. */
+const onlineOnly = (st: Stats) => process.platform === 'win32' && st.size > 4096 && st.blocks === 0
+
 async function duplicates({ roots, minSize, skipDev }: { roots: string[]; minSize: number; skipDev: boolean }): Promise<DupGroup[]> {
   const skip = new Set([...SYSTEM_DIRS, ...(skipDev ? ['node_modules', '.git', 'windows', 'program files', 'program files (x86)', 'programdata', 'appdata'] : [])])
   const bySize = new Map<number, { path: string; mtime: number; key: string }[]>()
@@ -64,7 +67,7 @@ async function duplicates({ roots, minSize, skipDev }: { roots: string[]; minSiz
   for (const root of roots)
     for await (const { path, st } of walk(root, skip)) {
       const key = process.platform === 'win32' ? path.toLowerCase() : path
-      if (st.size < Math.max(1, minSize) || seen.has(key)) continue
+      if (st.size < Math.max(1, minSize) || seen.has(key) || onlineOnly(st)) continue
       seen.add(key)
       // 하드 링크로 묶인 파일은 지워도 자리가 늘지 않으니 하나로 친다
       const list = bySize.get(st.size) ?? bySize.set(st.size, []).get(st.size)!

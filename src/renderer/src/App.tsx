@@ -16,7 +16,7 @@ import { VIEWS } from './tools'
 export type AppInfo = ReturnType<MainApi['app']['info']>
 
 function NavItem({ id, icon, name, on, busy, onClose }: { id: string; icon: ReactNode; name: string; on: boolean; busy?: boolean; onClose?: () => void }) {
-  return <li className={cx('navitem', on && 'on')} onAuxClick={(e) => { if (e.button === 1) onClose?.() }}><button type="button" aria-current={on ? 'page' : undefined} onClick={() => openTool(id)}>{icon}<span className="clip">{name}</span></button>{busy && <i className="dot" title="작업 중" />}{onClose && <IconBtn icon={X} size={14} label={`${name} 닫기`} onClick={onClose} />}</li>
+  return <li className={cx('navitem', on && 'on')} onAuxClick={(e) => { if (e.button === 1) onClose?.() }}><button type="button" title={name} aria-current={on ? 'page' : undefined} onClick={() => openTool(id)}>{icon}<span className="clip">{name}</span></button>{busy && <i className="dot" title="작업 중" />}{onClose && <IconBtn icon={X} size={14} label={`${name} 닫기`} onClick={onClose} />}</li>
 }
 function Sidebar() {
   const { settings, view, opened, busy } = useApp()
@@ -25,7 +25,7 @@ function Sidebar() {
   return (
     <nav className="sidebar" aria-label="도구">
       <div className="brand"><img src="./icon.png" alt="" />뚝딱</div>
-      <button type="button" className="find" onClick={focusSearch}><Search size={16} aria-hidden /><span>도구 찾기</span><Kbd keys="Ctrl+K" /></button>
+      <button type="button" className="find" aria-label="도구 찾기" title="도구 찾기 (Ctrl+K)" onClick={focusSearch}><Search size={16} aria-hidden /><span>도구 찾기</span><Kbd keys="Ctrl+K" /></button>
       <div className="nav">
         <ul><NavItem id="home" icon={<House size={18} strokeWidth={1.75} />} name="처음 화면" on={view === 'home'} /></ul>
         {favs.length > 0 && <><h2>즐겨찾기</h2><ul>{favs.map((t) => <NavItem key={t.id} id={t.id} icon={<ToolIcon name={t.icon} />} name={t.name} on={view === t.id} busy={busy[t.id]} onClose={opened.includes(t.id) ? () => closeTool(t.id) : undefined} />)}</ul></>}

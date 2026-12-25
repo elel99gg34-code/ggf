@@ -63,15 +63,27 @@ async function moveMany(moves: [string, string][], label: string) {
       failed.push({ path: from, error: (e as Error).message.includes('이미') ? '같은 이름이 이미 있어요' : '옮기지 못했어요. 다른 프로그램이 쓰는 중일 수 있어요' })
     }
   }
-  for (const [from, tmp, to] of staged) {
+  // 못 옮긴 파일이 자리를 차지하고 있으면 그 뒤로 줄줄이 막힌다. 아무것도 놓기 전에 막힌 것부터 제자리로 돌려놓아야
+  // 되돌아온 파일이 이미 옮긴 파일을 덮어쓰지 않는다.
+  const putBack = async (from: string, tmp: string) => {
+    const home = await freePath(from)
+    const ok = await rename(tmp, home).then(() => true, () => false)
+    failed.push({ path: from, error: !ok ? `이름을 되돌리지 못했어요. '${basename(tmp)}' 파일로 남아 있어요` : home === from ? '같은 이름이 이미 있어요' : `이름이 겹쳐서 '${basename(home)}'에 뒀어요` })
+  }
+  let waiting = staged
+  for (;;) {
+    const blocked = new Set<string>()
+    for (const [, tmp, to] of waiting) if (await exists(to)) blocked.add(tmp)
+    if (!blocked.size) break
+    for (const [from, tmp] of waiting) if (blocked.has(tmp)) await putBack(from, tmp)
+    waiting = waiting.filter(([, tmp]) => !blocked.has(tmp))
+  }
+  for (const [from, tmp, to] of waiting) {
     try {
       if (await exists(to)) throw new Error()
       await rename(tmp, to)
       done.push([from, to])
-    } catch {
-      await rename(tmp, from).catch(() => {})
-      failed.push({ path: from, error: '같은 이름이 이미 있어요' })
-    }
+    } catch { await putBack(from, tmp) }
   }
   if (done.length) undoLog.update((l) => [{ id: newId(), at: Date.now(), label, moves: done }, ...l].slice(0, 20))
   return { done: done.length, failed }
