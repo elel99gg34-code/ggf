@@ -1,14 +1,14 @@
 // Loads a baked map: geometry, lightmaps, probes, collision, water, reflections.
-import * as THREE from 'three'; import { MeshBVH } from '../../vendor/three/three-mesh-bvh.js';
+import { asset, loadBin } from '../core/files.js'; import * as THREE from 'three'; import { MeshBVH } from '../../vendor/three/three-mesh-bvh.js';
 import { Builder, pack, lmuv, colliderTris, rng, xp, xd } from './builder.js'; import { parseKit } from '../core/glb.js'; import { worldMaterial, propMaterial, waterMaterial, shaftMaterial, G } from '../gfx/materials.js'; import { drawSign } from '../gfx/signs.js';
-const BASE = new URL('../../', import.meta.url).href; export const asset = p => BASE + p;
+export { asset };
 const tl = new THREE.TextureLoader(), cache = new Map(); let kitP, avgP;
 export const loadTex = (p, srgb, rep) => { const k = p; if (!cache.has(k)) cache.set(k, new Promise((ok, no) => tl.load(asset(p), t => { t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; ok(t); }, undefined, no))); return cache.get(k); };
-export const loadKit = p => fetch(asset(p)).then(r => { if (!r.ok) throw new Error(p + ' ' + r.status); return r.arrayBuffer(); }).then(parseKit);
+export const loadKit = p => loadBin(p).then(parseKit);
 
 export class World {
   static async load(id, renderer, onStep = () => { }) {
-    const [mod, meta, lm, dir, bin, kit] = await Promise.all([import(`./maps/${id}.js`), fetch(asset(`assets/maps/${id}.json`)).then(r => r.json()), loadTex(`assets/maps/${id}_lm.webp`), loadTex(`assets/maps/${id}_dir.webp`), fetch(asset(`assets/maps/${id}.bin`)).then(r => r.arrayBuffer()), (kitP ||= loadKit('assets/props.glb'))]); onStep(.4);
+    const [mod, meta, lm, dir, bin, kit] = await Promise.all([import(`./maps/${id}.js`), fetch(asset(`assets/maps/${id}.json`)).then(r => r.json()), loadTex(`assets/maps/${id}_lm.webp`), loadTex(`assets/maps/${id}_dir.webp`), loadBin(`assets/maps/${id}.bin`), (kitP ||= loadKit('assets/props.glb'))]); onStep(.4);
     const w = new World(); w.def = mod.default; w.meta = meta; await w.build(lm, dir, bin, kit, renderer, onStep); return w;
   }
   async build(lm, dir, bin, kit, renderer, onStep) {

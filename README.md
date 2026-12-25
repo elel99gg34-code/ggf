@@ -66,4 +66,10 @@ node tools/dev/sim.mjs "b=seonbi&a=.5&n=4"
 
 한글 문구를 바꾸면 `tools/fonts/build_fonts.py` 로 글꼴 부분집합을 다시 만든다. 빠진 글자는 시스템 글꼴로 나온다.
 
+`.glb`, `.bin` 파일을 안 받아 주는 곳에 올릴 때는 그 파일들을 JSON으로 바꾼 사본을 만들어 올린다.
+
+```bash
+node tools/pack.mjs dist
+```
+
 출처와 라이선스는 [CREDITS.md](CREDITS.md) 에 있다.
