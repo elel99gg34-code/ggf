@@ -7,13 +7,14 @@
 //     until: 이 시각이 지나면 급하지 않은 새로 그리기를 다음 프레임으로 미룬다
 //     hide:  그리지 않을 요소 id, cell: 편집 중인 표 칸 { id, r, c }
 //     exact: 내보내기(해상도 제한을 크게)
+//     calm:  false 면 지금 고치는 중 — 무거운 효과 글자를 잠깐 거칠게 그린다(env.rough 로 알려 준다)
 //   }  그리고 나면 env.stale(더 또렷하게 다시 그려야 함), env.partial(사진을 아직 읽는 중)이 채워진다
 import { clamp, makeCanvas } from './util.js';
 import { apply, distToSegment, intersects, invert, nodeBounds, nodeMatrix } from './geometry.js';
 import { darken, lighten } from './color.js';
 import { isNone, mainColor, toStyle } from './fill.js';
 import { shapeParts, shapePath } from './shapes.js';
-import { fontEpoch } from './text.js';
+import { fontRev } from './text.js';
 import { needsLayer, paintText, textOverflow } from './textfx.js';
 import { centerLine, paintDraw, strokeOverflow } from './brushes.js';
 import { dashArray, dashCap, lineDistance, lineOverflow, paintLine } from './lines.js';
@@ -188,10 +189,13 @@ function eraseFrom(g, n, k) {
   }
   g.restore();
 }
-function makeLayer(n, env) {
+const LIVE_MS = 60; const CALM_MS = 1200; // 요소 하나를 그리는 데 쓸 시간: 고치는 중 / 손을 멈췄을 때
+function makeLayer(n, env, last) {
   const t0 = performance.now(); const pad = overflow(n); const cw = n.w + pad * 2; const ch = n.h + pad * 2;
-  let k = env.S; const cap = env.exact ? EXPORT_CAP : SCREEN_CAP;
+  let k = env.S; const cap = env.exact ? EXPORT_CAP : SCREEN_CAP; const live = env.calm === false; let rough = false;
   k = Math.min(k, Math.sqrt(cap / (cw * ch)), MAX_SIDE / cw, MAX_SIDE / ch);
+  // 지난번에 걸린 시간으로 이번에 걸릴 시간을 어림잡아, 너무 오래 걸릴 것 같으면 해상도를 낮춘다
+  if (last && !env.exact) { const slow = last.rate * k * k; const most = live ? LIVE_MS : CALM_MS; if (slow > most * 1.3) { k = Math.max(k * (live ? 0.3 : 0.5), Math.sqrt(most / last.rate)); rough = live; } }
   let canvas = makeCanvas(Math.ceil(cw * k), Math.ceil(ch * k));
   const g = canvas.getContext('2d'); g.setTransform(k, 0, 0, k, pad * k, pad * k);
   // 겹 안에 흐린 임시 그림이 굳어 버리지 않도록 안쪽은 항상 또렷하게 그린다
@@ -202,18 +206,19 @@ function makeLayer(n, env) {
     const c2 = makeCanvas(canvas.width, canvas.height); const q = c2.getContext('2d');
     q.shadowColor = n.shadow.c; q.shadowBlur = n.shadow.b * k; q.shadowOffsetX = n.shadow.x * k; q.shadowOffsetY = n.shadow.y * k; q.drawImage(canvas, 0, 0); canvas = c2;
   }
-  return { n, canvas, S: env.S, k, pad, epoch: fontEpoch(), partial: sub.partial, cost: performance.now() - t0 };
+  const cost = performance.now() - t0; return { n, canvas, S: env.S, k, pad, fonts: fontRev(n), partial: sub.partial, cost, rough, rate: rough ? last.rate : cost / (k * k) };
 }
 function layerOf(n, env) {
   const hit = env.cache?.get(n.id);
-  if (hit && hit.epoch === fontEpoch() && !hit.partial) {
+  if (hit && hit.fonts === fontRev(n) && !hit.partial) {
     if (!differs(hit.n, n)) {
-      if (Math.abs(hit.S / env.S - 1) < 0.004) return hit;
+      if (hit.rough && env.calm === false) { env.rough = true; return hit; }
+      if (!hit.rough && Math.abs(hit.S / env.S - 1) < 0.004) return hit;
       if (env.fast || performance.now() > env.until) { env.stale = true; return hit; }
     } else if (env.fast && hit.cost > 9 && onlyScaled(hit.n, n)) { env.stale = true; return hit; }
   }
-  const L = makeLayer(n, env);
-  if (L.partial) env.partial = true;
+  const L = makeLayer(n, env, hit);
+  if (L.partial) env.partial = true; if (L.rough) env.rough = true;
   env.cache?.set(n.id, L);
   return L;
 }

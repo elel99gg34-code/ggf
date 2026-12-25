@@ -1,6 +1,6 @@
 // 글꼴 목록·등록·지연 로드.  내장 글꼴 + 사용자가 올린 글꼴 + 내 PC 글꼴
 import manifest from '../data/fonts.json';
-import { bumpFontEpoch } from './text.js';
+import { bumpFonts } from './text.js';
 
 export const FONTS = [
   { family: 'Pretendard', label: '프리텐다드', cat: '고딕', files: { '45 920': 'PretendardVariable.woff2' }, weights: [300, 400, 500, 600, 700, 800, 900] },
@@ -24,10 +24,12 @@ const listeners = new Set();
 export const onFontsLoaded = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
 let pending = 0;
 let timer = 0;
-function announce() {
+const arrived = new Set();
+function announce(family) {
+  arrived.add(family);
   // 여러 글꼴이 한꺼번에 도착해도 화면은 한 번만 다시 그린다
   clearTimeout(timer);
-  timer = setTimeout(() => { bumpFontEpoch(); for (const fn of listeners) fn(); }, 16);
+  timer = setTimeout(() => { bumpFonts(arrived); arrived.clear(); for (const fn of listeners) fn(); }, 16);
 }
 const nearest = (family, weight) => {
   const ws = byFamily.get(family)?.weights;
@@ -44,7 +46,7 @@ export function loadFont(family, weight = 400) {
   const p = document.fonts.load(`${weight} 24px "${family}"`, '가A1').catch(() => []).then((faces) => {
     pending--;
     loaded.set(key, true);
-    if (faces.length) announce();
+    if (faces.length) announce(family);
   });
   loaded.set(key, p);
   return p;
@@ -78,7 +80,7 @@ export async function addUserFont(name, buffer) {
     byFamily.set(family, info);
   }
   loaded.set(`${family}|400`, true);
-  announce();
+  announce(family);
   return family;
 }
 /** 윈도우에 설치된 글꼴 목록을 더한다 */

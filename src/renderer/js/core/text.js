@@ -11,11 +11,17 @@ const meter = makeCanvas(8, 8).getContext('2d');
 meter.fontKerning = 'normal';
 meter.textRendering = 'geometricPrecision';
 
-// 글꼴이 뒤늦게 로드되면 epoch 를 올려서 예전 측정값을 버린다
-let epoch = 0;
+// 글꼴이 뒤늦게 로드되면 예전 측정값을 버리고, 그 글꼴을 쓰는 요소만 다시 그리게 한다
+const revs = new Map(); const uses = new WeakMap();
 const widths = new Map();
-export function bumpFontEpoch() { epoch++; widths.clear(); layouts = new WeakMap(); }
-export const fontEpoch = () => epoch;
+export function bumpFonts(families) { for (const f of families) revs.set(f, (revs.get(f) || 0) + 1); widths.clear(); layouts = new WeakMap(); }
+function fontsIn(n) {
+  let l = uses.get(n); if (l) return l; const set = new Set(['Noto Sans KR', 'Pretendard']);
+  const visit = (k) => { if (k.font) set.add(k.font); for (const s of k.spans || []) if (s.font) set.add(s.font); for (const d of k.fx?.deco || []) if (d.font) set.add(d.font); k.children?.forEach(visit); };
+  visit(n); l = [...set]; uses.set(n, l); return l;
+}
+/** 요소가 쓰는 글꼴이 새로 도착하면 커지는 번호 */
+export const fontRev = (n) => fontsIn(n).reduce((t, f) => t + (revs.get(f) || 0), 0);
 
 function charWidth(ch, st, size) {
   const key = `${st.italic ? 'i' : ''}${st.weight}|${st.font}`;

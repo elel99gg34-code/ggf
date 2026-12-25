@@ -33,9 +33,10 @@ export class Stage {
     this.view = { z: 1, x: 0, y: 0 }; this.fit = true; this.cache = new Map(); this.hide = new Set(); this.cell = null; this.lines = []; this.hover = null; this.fast = false; this.marquee = null;
     this.tool = null; this.flags = { scene: true, over: true }; this.frame = 0; this.listeners = { view: new Set(), draw: new Set() };
     this.settle = debounce(() => { this.fast = false; this.invalidate(); }, 140);
+    this.calm = true; this.rest = debounce(() => { this.calm = true; this.invalidate(); }, 180); // 손을 멈추면 거칠게 그린 것을 또렷하게
     this.pointer = { x: 0, y: 0, inside: false };
     this.bind();
-    store.on('doc', () => this.invalidate()); store.on('sel', () => this.invalidate('over')); store.on('page', () => { this.hover = null; this.lines = []; this.invalidate(); });
+    store.on('doc', () => { this.calm = false; this.rest(); this.invalidate(); }); store.on('sel', () => this.invalidate('over')); store.on('page', () => { this.hover = null; this.lines = []; this.invalidate(); });
     store.on('load', () => { this.cache.clear(); this.fit = true; this.zoomFit(); });
     store.on('settled', () => { this.fast = false; this.invalidate(); this.sweep(); });
     onAssetReady(() => this.invalidate()); onFontsLoaded(() => { store.refreshText(); this.invalidate(); }); onLibrary(() => this.invalidate());
@@ -77,7 +78,7 @@ export class Stage {
     for (const fn of this.listeners.draw) fn();
   }
   /** 다음 프레임을 기다리지 않고 바로 그린다 (시험용) */
-  flush() { cancelAnimationFrame(this.frame); this.flags.scene = this.flags.over = true; this.fast = false; this.draw(); }
+  flush() { cancelAnimationFrame(this.frame); this.flags.scene = this.flags.over = true; this.fast = false; this.calm = true; this.draw(); }
   drawScene() {
     const g = this.scene.getContext('2d'); const { store, dpr } = this; const { z, x, y } = this.view; const { width: W, height: H } = store.size; const css = getComputedStyle(this.host);
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.fillStyle = css.getPropertyValue('--desk') || '#1b1b1d'; g.fillRect(0, 0, this.scene.width, this.scene.height);
@@ -88,7 +89,7 @@ export class Stage {
     this.drawChecker(g, px, py, W * S, H * S);
     g.setTransform(S, 0, 0, S, px, py);
     const [vx, vy] = this.toPage(0, 0);
-    const env = { S, cache: this.cache, fast: this.fast || !!store.gesture, until: performance.now() + 26, hide: this.hide, cell: this.cell, view: { x: vx, y: vy, w: this.w / z, h: this.h / z } };
+    const env = { S, cache: this.cache, fast: this.fast || !!store.gesture, until: performance.now() + 26, calm: this.calm, hide: this.hide, cell: this.cell, view: { x: vx, y: vy, w: this.w / z, h: this.h / z } };
     renderPage(g, store.page, store.size, env); g.restore();
     if (env.stale && !env.fast) requestAnimationFrame(() => this.invalidate());
   }

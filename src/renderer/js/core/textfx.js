@@ -90,14 +90,19 @@ export function paintText(ctx, n, S) {
     blit(ctx, base.canvas, env, true);
   }
 }
+/** 흐린 그림.  많이 흐릴 때는 줄여서 계산한다 — 눈으로는 구별되지 않고 수십 배 빠르다 */
+function blurred(src, r) {
+  const k = Math.min(1, 6 / r); const c = makeCanvas(Math.ceil(src.width * k), Math.ceil(src.height * k)); const g = c.getContext('2d');
+  g.imageSmoothingQuality = 'high'; g.filter = `blur(${r * k}px)`; g.drawImage(src, 0, 0, c.width, c.height); return c;
+}
 /** 임시 캔버스를 대상에 1:1 로 얹는다 (local 이면 요소 좌표계로) */
-function blit(ctx, canvas, { pad, L, S, W, H }, local, { dx = 0, dy = 0, alpha = 1, blur = 0, mode } = {}) {
+function blit(ctx, canvas, { pad, L, S, W, H }, local, { dx = 0, dy = 0, alpha = 1, blur = 0, mode, times = 1 } = {}) {
   ctx.save();
   if (alpha !== 1) ctx.globalAlpha *= alpha;
   if (mode) ctx.globalCompositeOperation = mode;
-  if (blur > 0.05) ctx.filter = `blur(${blur}px)`;
-  if (local) ctx.drawImage(canvas, -pad + dx / S, -pad + dy / S, W / S, H / S);
-  else { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(canvas, dx, dy); }
+  let src = canvas; if (blur > 6 || (blur > 0.05 && times > 1)) { src = blurred(canvas, blur); ctx.imageSmoothingQuality = 'high'; } else if (blur > 0.05) ctx.filter = `blur(${blur}px)`;
+  if (!local) ctx.setTransform(1, 0, 0, 1, 0, 0);
+  for (let i = 0; i < times; i++) { if (local) ctx.drawImage(src, -pad + dx / S, -pad + dy / S, W / S, H / S); else if (src === canvas) ctx.drawImage(src, dx, dy); else ctx.drawImage(src, dx, dy, W, H); }
   ctx.restore();
 }
 
@@ -130,23 +135,20 @@ function paintLayer(ctx, l, env) {
       break;
     }
     case 'sh': {
-      const g = silhouette(env, color, l.w);
-      for (let i = 0; i < (l.n || 1); i++) blit(ctx, g.canvas, env, false, place);
+      blit(ctx, silhouette(env, color, l.w).canvas, env, false, { ...place, times: l.n || 1 });
       break;
     }
     case 'ext': {
       const dx = (l.x || 0) * em * S; const dy = (l.y || 0) * em * S;
       const steps = clamp(Math.ceil(Math.max(Math.abs(dx), Math.abs(dy))), 1, 400);
-      const acc = env.fresh();
-      const bands = l.c2 ? 12 : 1;
-      const sil = silhouette(env, l.c2 || color, l.w);
+      const acc = env.fresh(); const bands = l.c2 ? Math.min(12, steps) : 1; const each = Math.ceil(steps / bands);
+      // 색 띠마다 민 모양은 같으므로 한 번만 만들고, 색만 바꿔 가며 먼 쪽부터 겹친다
+      const swept = sweep(silhouette(env, l.c2 || color, l.w).canvas, env, dx / steps, dy / steps, each); const q = swept.getContext('2d'); q.save(); q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-in';
       for (let b = 0; b < bands; b++) {
-        if (l.c2) { sil.save(); sil.globalCompositeOperation = 'source-in'; sil.fillStyle = mixFill(l.c2, color, b / (bands - 1)); sil.fillRect(-env.pad, -env.pad, L.w + env.pad * 2, L.h + env.pad * 2); sil.restore(); }
-        const from = Math.round((steps * (bands - b)) / bands); const to = Math.round((steps * (bands - b - 1)) / bands);
-        const n0 = from - to;
-        const swept = sweep(sil.canvas, env, dx / steps, dy / steps, n0);
-        blit(acc, swept, env, false, { dx: (dx * (to + 1)) / steps, dy: (dy * (to + 1)) / steps });
+        if (l.c2) { q.fillStyle = mixFill(l.c2, color, bands > 1 ? b / (bands - 1) : 1); q.fillRect(0, 0, env.W, env.H); }
+        const from = Math.max(1, Math.min(steps - each + 1, Math.round((steps * (bands - b - 1)) / bands) + 1)); blit(acc, swept, env, false, { dx: (dx * from) / steps, dy: (dy * from) / steps });
       }
+      q.restore();
       blit(ctx, acc.canvas, env, false, { alpha: place.alpha, blur: place.blur, mode: place.mode });
       break;
     }
@@ -239,9 +241,9 @@ function applyPost(g, p, env) {
       persp: (u) => [-A * 0.6 * u, A * 0.6 * u],
       persp2: (u) => [-A * 0.6 * (1 - u), A * 0.6 * (1 - u)],
     }[p.k] || (() => [0, 0]);
-    const step = 1; const extra = pad * S * 0.55;
+    const step = clamp(Math.floor((0.6 * w) / (Math.abs(A) * 4 || 1)), 1, 4); const extra = pad * S * 0.55; // 완만하게 휘면 여러 줄씩 한꺼번에 옮겨도 티가 나지 않는다
     for (let x = 0; x < W; x += step) {
-      const u = clamp((x - x0) / w, 0, 1);
+      const u = clamp((x + step / 2 - x0) / w, 0, 1);
       const [t, b] = curve(u);
       const k = (h + b - t) / h;
       // 상자 위·아래로 삐져나온 외곽선·그림자도 함께 늘인다
