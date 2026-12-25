@@ -45,7 +45,7 @@ export const PAL = {
   },
   // 3장 적월해: 일식(日蝕)
   eclipse: {
-    ...base, refl: 0.78, key: dir(-24, 40), keyC: lin('#ffb58a', 0.95), ambU: lin('#a04a44', 0.58), ambD: lin('#38101c', 0.8), rim: lin('#ff9a5c', 1.0), ink: lin('#0a0205'),
+    ...base, refl: 0.78, key: dir(-24, 40), keyC: lin('#ffcfae', 1.02), ambU: lin('#94607a', 0.62), ambD: lin('#3a1a38', 0.85), rim: lin('#ff9a5c', 1.0), ink: lin('#0a0205'),
     fog: lin('#a83a26'), fogP: [80, 420, 0.026, 0.55], top: lin('#10030a'), mid: lin('#520d16'), hor: lin('#c04424'),
     glowD: dir(-23, 14), glow: lin('#ff8a3c', 0.8),
     mA: lin('#260812'), mB: lin('#3c0f14'), mC: lin('#5a1c16'), mM: lin('#b0402a'), mI: lin('#070103'),

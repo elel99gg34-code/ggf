@@ -14,7 +14,7 @@ const LIST = [
   ['ball', PR.ball, 260, lite], ['ghostBall', PR.ghostBall, 420, lite], ['bomb', PR.bomb, 40, { reflect: false }], ['caltrop', PR.caltrop, 70], ['rocket', PR.rocket, 90, lite], ['arrow', PR.arrow, 160, lite],
   ['plank0', () => PR.plank(0), 110, { reflect: false }], ['plank1', () => PR.plank(1), 160, { reflect: false }], ['crate', PR.crate, 10], ['coin', PR.coin, 180, lite], ['rice', PR.rice, 10], ['magnet', PR.magnet, 6], ['chest', PR.chest, 8],
   ['islet0', () => PR.islet(0), 8], ['islet1', () => PR.islet(1), 8], ['islet2', () => PR.islet(2), 8], ['islet3', () => PR.islet(3), 8], ['shrine', PR.shrine, 2],
-  ['spout', PR.spout, 12, { shadow: false }], ['craneBody', PR.craneBody, 14, lite], ['craneWing', PR.craneWing, 28, lite], ['lotus', PR.lotus, 30, { shadow: false }],
+  ['spout', PR.spout, 12, { shadow: false }], ['craneBody', PR.craneBody, 14, lite], ['wingL', () => PR.craneWing(1), 16, lite], ['wingR', () => PR.craneWing(-1), 16, lite], ['lotus', PR.lotus, 30, { shadow: false }],
 ];
 // 로딩 화면이 사이사이 숨 쉴 수 있도록 하나씩 만든다
 export function* buildAssets(scene) {

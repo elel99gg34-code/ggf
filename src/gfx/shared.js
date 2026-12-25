@@ -31,7 +31,7 @@ export const U = {
   uPx: v3(0.0016, 0.03, 0.4),
   uShadowT: { value: null }, uShadowM: { value: new THREE.Matrix4() }, uShadowOn: { value: 0 },
   uMtA: v3(), uMtB: v3(), uMtC: v3(), uMtMist: v3(), uMtInk: v3(),
-  uWind: v4(1, 0, 0.3, 0), uClipY: { value: -999 },
+  uWind: v4(1, 0, 0.3, 0), uClipY: { value: -999 }, uNear: { value: new THREE.Vector2(0, 0) },
 };
 
 export const G_COMMON = /* glsl */`

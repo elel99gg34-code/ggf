@@ -23,17 +23,17 @@ export function clearWorld(all = true) {
   for (const e of G.en) if (e.dispose) e.dispose(); G.en.length = 0; G.shots.length = 0; G.bul.length = 0; G.haz.length = 0; G.timers.length = 0; if (all) { G.souls.length = 0; G.picks.length = 0; } G.debris.length = 0; G.wrecks.length = 0; G.isles.length = 0; G.icx = NaN; G.boss = null; Waves.vortex.d = 0; Waves.vortex.tgt = 0; G.dark = 0; G.dir.shr = null; if (G.E) G.E.surf.clear();
 }
 export function startRun(diff = 1) {
-  clearWorld(); G.D = DIFF[diff]; G.diff = diff; G.stat = newStat(); G.kills = 0; G.coins = 0; G.combo = 0; G.runT = 0; G.stage = 0; G.loop = 0; G.over = 0; G.win = 0; G.dying = 0; G.seed = Math.floor(rnd(1e6)); G.isleP = 0.3; newLoadout(); G.P.reset(); G.P.hp = G.P.S.hp; G.P.dashN = G.P.S.ramN; G.E.fx.gray = 0; G.lvLock = false; G.cardQ = 0; G.inp && G.inp.clear();
+  clearWorld(); G.D = DIFF[diff]; G.diff = diff; G.stat = newStat(); G.kills = 0; G.coins = 0; G.combo = 0; G.runT = 0; G.stage = 0; G.loop = 0; G.over = 0; G.win = 0; G.dying = 0; G.seed = Math.floor(rnd(1e6)); G.isleP = 0.3; newLoadout(); G.P.reset(); G.P.hp = G.P.S.hp; G.P.dashN = G.P.S.ramN; G.E.fx.gray = 0; G.lvLock = false; G.cardQ = 0; G.paid = 0; G.counted = 0; G.kc = {}; G.stageT = 0; G.flash = 0; G.slowT = 0; G.slow = 1; G.hs = 0; G.grayT = 0; G.blurT = 0; G.inp && G.inp.clear();
 }
 export function startStage(i, quick = false) {
-  const S = STAGES[i % 3]; G.stage = i; clearWorld(false); G.isleP = [0.30, 0.26, 0.30][i % 3]; setPal(S.pal, quick ? 0 : 2.5); G.P.inv = 2.5; G.dir.on = false; if (G.au) G.au.music(S.mus); G.ui.stage(S, i); after(quick ? 1.2 : 3.2, () => { if (!G.over) G.dir.start(i); });
+  const S = STAGES[i % 3]; G.stage = i; G.stageT = 0; clearWorld(false); G.isleP = [0.30, 0.26, 0.30][i % 3]; setPal(S.pal, quick ? 0 : 2.5); G.P.inv = 2.5; G.dir.on = false; if (G.au) G.au.music(S.mus); G.ui.stage(S, i); after(quick ? 1.2 : 3.2, () => { if (!G.over) G.dir.start(i); });
 }
 G.levelUp = () => { sfx('level'); G.fx.glow(2, G.P.x, 4, G.P.z, 0, 0, 0, 0.7, 4, 22, [2, 1.5, 0.5]); G.cardQ++; };
-function openCards() { G.cardQ--; const L = rollCards(3); if (G.bot) { takeCard(bot.pick(L)); return; } G.mode = 'card'; G.ui.cards(L); }
-G.openChest = () => { const L = rollChest(); if (G.bot) { for (const c of L) takeCard(c); return; } G.mode = 'card'; G.ui.chest(L); };
+function openCards() { G.cardQ--; const L = rollCards(3); if (G.bot && !G.botUi) { takeCard(bot.pick(L)); return; } G.mode = 'card'; G.ui.cards(L); }
+G.openChest = () => { const L = rollChest(); if (G.bot && !G.botUi) { for (const c of L) takeCard(c); return; } G.mode = 'card'; G.ui.chest(L); };
 G.pickDone = () => { G.mode = 'play'; G.inp.clear(); G.P.inv = Math.max(G.P.inv, 0.9); };
 G.bossIntro = (S) => { G.ui.warn(S.bn); sfx('horn', { rate: 0.6 }); if (G.au) G.au.music('boss'); for (const e of G.en) if (!e.boss && !e.prop && !e.elite) { after(rnd(0.2, 2.4), () => { if (!e.dead) { e.xpv = Math.ceil(e.xpv * 0.5); G.hit(e, 1e9, { src: 'self' }); } }); } };
-G.bossShow = (e, S) => { G.ui.boss(e); if (G.bot) return; G.lvLock = true; const t0 = G.t; let a0 = Math.atan2(e.x - G.P.x, e.z - G.P.z); G.cam.cine((t) => { const P = G.P; const q = e.W ? e.W.p : { x: e.x, y: e.y + 14, z: e.z }; a0 = Math.atan2(q.x - P.x, q.z - P.z); const s = Math.sin(a0 + 0.45), c = Math.cos(a0 + 0.45), k = e.W ? 46 : 62; return { p: [q.x - s * (k - t * 3), 9 + t * 2.2, q.z - c * (k - t * 3)], l: [q.x, Math.max(6, q.y), q.z], f: 48 }; }, 0.7); G.P.inv = 4.5; G.cineT = 2.9; after(2.7, () => { G.cam.release(0.9); G.lvLock = false; }); void t0; };
+G.bossShow = (e, S) => { G.ui.boss(e); if (G.bot && !G.botUi) return; G.lvLock = true; const t0 = G.t; let a0 = Math.atan2(e.x - G.P.x, e.z - G.P.z); G.cam.cine((t) => { const P = G.P; const q = e.W ? e.W.p : { x: e.x, y: e.y + 14, z: e.z }; a0 = Math.atan2(q.x - P.x, q.z - P.z); const s = Math.sin(a0 + 0.45), c = Math.cos(a0 + 0.45), k = e.W ? 46 : 62; return { p: [q.x - s * (k - t * 3), 9 + t * 2.2, q.z - c * (k - t * 3)], l: [q.x, Math.max(6, q.y), q.z], f: 48 }; }, 0.7); G.P.inv = 4.5; G.cineT = 2.9; after(2.7, () => { G.cam.release(0.9); G.lvLock = false; }); void t0; };
 G.bossDown = (e) => { G.stat.bosses.push(e.T.name); G.ui.boss(null); if (G.au) G.au.music('calm'); G.ui.kill(e.T); G.P.inv = 9; G.dir.on = false; if (e.serp && G.dir.i % 3 === 2) return; after(6.5, () => { for (const s of G.souls) s.m = 0.01; for (const s of G.picks) if (s.k === 'coin') s.m = 0.01; }); after(10.5, () => nextSea()); };
 function nextSea() { if (G.over) return; if (G.mode === 'card' || G.cardQ > 0 || G.picks.some((p) => p.k === 'chest')) { for (const p of G.picks) if (p.k === 'chest') p.m = Math.max(p.m, 0.01); after(0.6, nextSea); return; } const i = G.dir.i + 1; G.boss = null; G.P.heal(G.P.S.hp * 0.35); G.ui.wipe(() => { startStage(i, false); setPal(STAGES[i % 3].pal, 0); G.cam.snap(); }); }
 // 흑룡이 쓰러진 뒤
@@ -51,8 +51,12 @@ export function tick(rdt) {
   rdt = Math.min(rdt, 0.05); let dt = rdt * G.ts; if (G.slowT > 0) { G.slowT -= rdt; dt *= G.slow; if (G.slowT <= 0) G.slow = 1; } if (G.hs > 0) { G.hs -= rdt; dt *= 0.04; } const run = G.mode === 'play' || G.mode === 'cine' || G.mode === 'title' || G.mode === 'over' || G.mode === 'end'; if (!run) dt = 0;
   if (dt > 0) { if (G.mode === 'title') { G.t += dt; tickTimers(dt); G.titleStep && G.titleStep(dt); } else sim(dt); } G.dt = dt; return dt;
 }
+// 그리지 않고 흐르기만 하는 것들: 색조, 물결, 번쩍임, 카메라
+export function flow(dt, rdt) {
+  const E = G.E, P = G.P; U.uTime.value += dt; U.uNear.value.set(12, G.cam.shot ? 0 : 27); updatePal(E, rdt); E.fx.exposure *= 1 - 0.24 * (G.darkV = damp(G.darkV || 0, G.dark, 1.5, rdt)); Waves.update(dt); G.flash = Math.max(0, G.flash - rdt * (G.flash > 1 ? 2.2 : 4.5)); U.uFlash.value = G.flash * (G.opt.flash === 0 ? 0.3 : 1) * (0.65 + 0.35 * Math.sin(G.t * (G.opt.flash === 0 ? 0 : 90))); E.fx.hurt = damp(E.fx.hurt, P.dead ? 0.5 : P.hp < P.S.hp * 0.3 && G.mode === 'play' ? 0.34 + 0.12 * Math.sin(G.t * 5) : 0, 2.6, rdt); E.fx.blur = damp(E.fx.blur, G.blurT || (P.dashT > 0 && G.mode === 'play' ? 0.026 : 0), 9, rdt); E.fx.gray = damp(E.fx.gray, G.grayT || 0, 3, rdt);
+  G.cam.update(dt, rdt); G.fx.update(dt);
+}
 export function render(dt, rdt) {
-  const E = G.E, P = G.P; U.uTime.value += dt; updatePal(E, rdt); E.fx.exposure *= 1 - 0.24 * (G.darkV = damp(G.darkV || 0, G.dark, 1.5, rdt)); Waves.update(dt); G.flash = Math.max(0, G.flash - rdt * (G.flash > 1 ? 2.2 : 4.5)); U.uFlash.value = G.flash * (0.65 + 0.35 * Math.sin(G.t * 90)); E.fx.hurt = damp(E.fx.hurt, P.dead ? 0.5 : P.hp < P.S.hp * 0.3 && G.mode === 'play' ? 0.34 + 0.12 * Math.sin(G.t * 5) : 0, 2.6, rdt); E.fx.blur = damp(E.fx.blur, G.blurT || (P.dashT > 0 && G.mode === 'play' ? 0.05 : 0), 9, rdt); E.fx.gray = damp(E.fx.gray, G.grayT || 0, 3, rdt);
-  G.cam.update(dt, rdt); G.fx.update(dt); begin(); P.draw(dt); if (G.mode === 'title' && G.titleDraw) G.titleDraw(dt); drawIsles(); drawEnemies(dt); drawShots(); drawBullets(); if (G.mode !== 'title') drawWeapons(dt); drawLoot(); drawDebris(); G.dir.draw(dt); end(); G.fx.flush(); E.focus.set(P.x, 0, P.z); E.render(dt);
+  const E = G.E, P = G.P; flow(dt, rdt); begin(); P.draw(dt); if (G.mode === 'title' && G.titleDraw) G.titleDraw(dt); drawIsles(); drawEnemies(dt); drawShots(); drawBullets(); if (G.mode !== 'title') drawWeapons(dt); drawLoot(); drawDebris(); G.dir.draw(dt); end(); G.fx.flush(); E.focus.set(P.x, 0, P.z); E.render(dt);
 }
 export { STAGES, Scene, put, Lights, lerp, clamp, ease, TAU, THREE, dist2, updateIsles, gainXp, dropItem };

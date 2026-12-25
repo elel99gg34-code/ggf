@@ -1,0 +1,17 @@
+// 도감 초상: 게임 엔진으로 모델을 한 장씩 찍는다
+import * as THREE from '../../vendor/three.module.min.js';
+import { G } from '../game/core.js';
+import { I, GEO } from '../game/assets.js';
+import { toonMesh } from '../gfx/toon.js';
+import { U } from '../gfx/shared.js';
+import { Serpent } from '../models/beasts.js';
+
+const cache = new Map(); const N = 320; const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+export function portrait(k) {
+  if (cache.has(k)) return cache.get(k); const E = G.E; if (!E) return BLANK; const sc = new THREE.Scene(), r = E.r; let dis = null; const cam = new THREE.PerspectiveCamera(26, 1, 1, 600); cam.layers.enable(1);
+  if (k === 'imugi' || k === 'dragon') { const d = k === 'dragon', s = new Serpent(sc, { len: d ? 74 : 66, rad: d ? 3.1 : 2.6, kind: k, headScale: d ? 2.1 : 1.6 }); const p = new THREE.Vector3(); const at = (t) => p.set(Math.sin(t * 5.2 + 0.4) * 9 * (1.15 - t * 0.5), -10 + t * 24, 6 - Math.cos(t * 5.2) * 7); s.reset(at(0), new THREE.Vector3(0, 1, 0)); for (let i = 0; i <= 160; i++) s.moveTo(at(i / 160)); s.jawOpen = 0.8; s.look = new THREE.Vector3(18, 10, 60); s.solve(0); cam.position.set(12, 12, 62); cam.lookAt(0, 4, 0); dis = () => s.dispose(); }
+  else { const g = k === 'flagship' ? GEO.flagship : I[k].meshes[0].geometry; const m = toonMesh(g, { shadow: false }); m.u.uFx.value.set(0, 0, 0.3, 0); sc.add(m); m.rotation.y = 0.72; g.computeBoundingSphere(); const b = g.boundingSphere, c = b.center.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), 0.72); const D = b.radius / Math.sin((13 * Math.PI) / 180) * 0.92; cam.position.set(c.x, c.y + D * 0.26, c.z + D); cam.lookAt(c); if (k !== 'flagship') dis = () => m.traverse((o) => { if (o.material) o.material.dispose(); }); }
+  sc.updateMatrixWorld(true); cam.updateMatrixWorld(); const S = {}; for (const n of ['uCam', 'uFogP', 'uKeyDir', 'uKeyCol', 'uAmbUp', 'uAmbDn', 'uRimCol', 'uInkCol']) S[n] = U[n].value.clone(); const sh = U.uShadowOn.value, px = U.uPx.value.x; U.uCam.value.copy(cam.position); U.uFogP.value.set(5000, 9000, 0, 0); U.uKeyDir.value.set(-0.45, 0.75, 0.6).normalize(); U.uKeyCol.value.set(1.05, 1.02, 0.95); U.uAmbUp.value.set(0.62, 0.68, 0.72); U.uAmbDn.value.set(0.30, 0.30, 0.36); U.uRimCol.value.set(0.4, 0.42, 0.42); U.uInkCol.value.set(0.008, 0.006, 0.006); U.uShadowOn.value = 0; U.uPx.value.x = 0.0021;
+  const rt = new THREE.WebGLRenderTarget(N, N, { samples: 4, depthBuffer: true, format: THREE.RGBAFormat, type: THREE.UnsignedByteType }); const cc = new THREE.Color(), ca = r.getClearAlpha(); r.getClearColor(cc); r.setRenderTarget(rt); r.setClearColor(0, 0); r.clear(); r.render(sc, cam); const d = new Uint8Array(N * N * 4); r.readRenderTargetPixels(rt, 0, 0, N, N, d); r.setRenderTarget(null); r.setClearColor(cc, ca); rt.dispose(); for (const n in S) U[n].value.copy(S[n]); U.uShadowOn.value = sh; U.uPx.value.x = px; if (dis) dis();
+  const c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'), im = x.createImageData(N, N); const lut = Uint8Array.from({ length: 256 }, (_, i) => Math.round(255 * Math.pow(i / 255, 1 / 2.2))); for (let y = 0; y < N; y++) for (let i = 0; i < N; i++) { const a = (y * N + i) * 4, b = ((N - 1 - y) * N + i) * 4; const al = d[b + 3]; im.data[a] = lut[d[b]]; im.data[a + 1] = lut[d[b + 1]]; im.data[a + 2] = lut[d[b + 2]]; im.data[a + 3] = al; } x.putImageData(im, 0, 0); const u = c.toDataURL(); cache.set(k, u); return u;
+}

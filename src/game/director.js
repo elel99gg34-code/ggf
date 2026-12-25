@@ -18,7 +18,7 @@ const at = (ang, d) => [G.P.x + Math.sin(ang) * d, G.P.z + Math.cos(ang) * d];
 const front = () => G.P.h + (rnd() < 0.72 ? rnd(-1.15, 1.15) : rnd(-Math.PI, Math.PI));
 
 export class Director {
-  start(i) { this.i = i; this.S = STAGES[i % 3]; this.t = 0; this.bud = 3; this.q = this.plan(i); this.boss = 0; this.crT = rnd(18, 30); this.stT = 12; this.on = true; this.shr = null; G.hpMul = this.S.hp[0]; G.dmgMul = this.S.dm[0]; G.spMul = 1; G.rate = 1; }
+  start(i) { this.i = i; this.S = STAGES[i % 3]; this.t = 0; this.bud = 3; this.q = this.plan(i % 3); this.boss = 0; this.crT = rnd(18, 30); this.stT = 12; this.on = true; this.shr = null; G.hpMul = this.S.hp[0]; G.dmgMul = this.S.dm[0]; G.spMul = 1; G.rate = 1; }
   // 시간표: [초, 할 일]
   plan(i) {
     const s = this, F = (n, type = 'skiff', gap = 9) => () => s.vee(n, type, gap); const L = [];
@@ -41,7 +41,7 @@ export class Director {
   // 용왕의 제단: 머물러 점거하면 보상
   shrine() { const [x, z] = at(G.P.h + rnd(-0.5, 0.5), 100); const o = { x, z, r: 23, k: 0, t: 0, gone: 1 }; this.shr = o; this.say('용왕의 제단이 떠올랐다', '원 안에 머물러 등불을 밝혀라'); sfx('bell'); G.isles = G.isles.filter((i) => dist2(i.x, i.z, x, z) > (i.r + 30) ** 2 || i.fix); }
   shrineStep(dt) {
-    const o = this.shr; if (!o) return; o.t += dt; const P = G.P; const d2 = dist2(P.x, P.z, o.x, o.z), inn = d2 < o.r * o.r; o.gone = damp(o.gone, o.done ? 1 : 0, 2.4, dt); if (!o.done) { o.k = clamp(o.k + (inn ? dt / 9 : -dt / 26)); if (inn && rnd() < dt * 8) G.fx.glow(4, o.x + rnd(-14, 14), 1, o.z + rnd(-14, 14), 0, rnd(5, 11), 0, 1.2, 1.4, 0.4, [2, 1.3, 0.4], [1, 0.4, 0.1], 0.4, -3); if (inn && (o.wv = (o.wv || 0) - dt) <= 0) { o.wv = 3.2; const n = 4 + this.i * 3; for (let i = 0; i < n; i++) { const a = rnd(TAU); spawn(rnd() < 0.3 ? 'drowned' : 'skiff', o.x + Math.sin(a) * 74, o.z + Math.cos(a) * 74); } }
+    const o = this.shr; if (!o) return; o.t += dt; const P = G.P; const d2 = dist2(P.x, P.z, o.x, o.z), inn = d2 < o.r * o.r; o.gone = damp(o.gone, o.done ? 1 : 0, 2.4, dt); if (!o.done) { o.k = clamp(o.k + (inn ? dt / 9 : -dt / 26)); if (inn && rnd() < dt * 8) G.fx.glow(4, o.x + rnd(-14, 14), 1, o.z + rnd(-14, 14), 0, rnd(5, 11), 0, 1.2, 1.4, 0.4, [2, 1.3, 0.4], [1, 0.4, 0.1], 0.4, -3); if (inn && (o.wv = (o.wv || 0) - dt) <= 0) { o.wv = 3.2; const n = 4 + Math.min(this.i, 3) * 3; for (let i = 0; i < n; i++) { const a = rnd(TAU); spawn(rnd() < 0.3 ? 'drowned' : 'skiff', o.x + Math.sin(a) * 74, o.z + Math.cos(a) * 74); } }
       if (o.k >= 1) { o.done = o.t; sfx('gong'); G.fx.glow(2, o.x, 5, o.z, 0, 0, 0, 1, 5, 40, [2, 1.5, 0.5]); shake(0.4); Waves.ring(o.x, o.z, 2, 36, 1.6, 4); this.say('제단에 불이 밝았다', '용왕이 은혜를 내린다'); P.heal(P.S.hp * 0.25); P.gauge = 1; G.stat.shrine++; dropItem('chest', o.x, o.z + 11); dropCoins(o.x, o.z, 14); } else if (o.t > 60 && !inn) { o.done = o.t; o.fail = 1; this.say('제단이 가라앉았다', ''); } }
     // 석등과 부딪히지 않게
     if (d2 < 60) { const d = Math.sqrt(d2) || 1; P.x = o.x + ((P.x - o.x) / d) * 7.8; P.z = o.z + ((P.z - o.z) / d) * 7.8; } if (o.done && o.t - o.done > 3) this.shr = null; }
@@ -49,7 +49,7 @@ export class Director {
   update(dt) {
     if (!this.on) return; this.shrineStep(dt); const S = this.S; if (this.boss) return; this.t += dt; G.stageT = this.t; const u = clamp(this.t / S.T), L = G.loop || 0; G.hpMul = lerp(S.hp[0], S.hp[1], u) * (1 + L * 1.6) * G.D.hp; G.dmgMul = lerp(S.dm[0], S.dm[1], u) * (1 + L * 0.35); G.spMul = 1 + L * 0.06; G.rate = G.D.rate;
     while (this.q.length && this.q[0][0] <= this.t) this.q.shift()[1](); if (this.t > S.T) { this.callBoss(); return; }
-    const n = alive(), cap = 62 + this.i * 8; this.bud += lerp(S.rate[0], S.rate[1], u) * G.D.rate * (1 + L * 0.3) * dt * (n < 6 ? 1.7 : 1); if (n < cap && this.bud > 4.5 && (this.gt = (this.gt || 0) - dt) <= 0) { this.gt = rnd(1.0, 2.4); this.group(); }
+    const n = alive(), cap = 62 + Math.min(this.i, 3) * 8; this.bud += lerp(S.rate[0], S.rate[1], u) * G.D.rate * (1 + L * 0.3) * dt * (n < 6 ? 1.7 : 1); if (n < cap && this.bud > 4.5 && (this.gt = (this.gt || 0) - dt) <= 0) { this.gt = rnd(1.0, 2.4); this.group(); }
     // 보급 상자
     this.crT -= dt; if (this.crT <= 0) { this.crT = rnd(26, 40); const [x, z] = at(G.P.h + rnd(-0.9, 0.9), rnd(70, 105)); spawn('crate', x, z, { h: rnd(TAU) }); }
     // 뇌우해의 벼락

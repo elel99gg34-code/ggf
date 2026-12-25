@@ -30,7 +30,7 @@ function clawGeo(skin, claw) {
 
 export class Serpent {
   constructor(scene, { len = 70, rad = 3, kind = 'imugi', headScale = 1.6 } = {}) {
-    const dark = kind === 'dragon'; const P = dark ? { skin: '#1c1822', belly: '#5e2430', fin: '#c23a1c', mane: '#d8431c', horn: '#c9b27a', eye: '#ff5a2a', brow: '#7a1f1a' } : kind === 'young' ? { skin: '#3f7f6e', belly: '#d8b46a', fin: '#c9563a', mane: '#c9563a', horn: '#fff', eye: '#fff08a', brow: '#2b5f58' } : { skin: '#2f6a80', belly: '#d9c08a', fin: '#d2572f', mane: '#c8472a', horn: '#fff', eye: '#fff08a', brow: '#24505e' };
+    const dark = kind === 'dragon'; const P = dark ? { skin: '#40344c', belly: '#8e3a34', fin: '#cf4a22', mane: '#e0501f', horn: '#d9c48c', eye: '#ff6a2a', brow: '#8a2a1e' } : kind === 'young' ? { skin: '#3f7f6e', belly: '#d8b46a', fin: '#c9563a', mane: '#c9563a', horn: '#fff', eye: '#fff08a', brow: '#2b5f58' } : { skin: '#2f6a80', belly: '#d9c08a', fin: '#d2572f', mane: '#c8472a', horn: '#fff', eye: '#fff08a', brow: '#24505e' };
     this.len = len; this.R = rad; this.kind = kind; this.hs = headScale; const rf = (t) => rad * (smooth(-0.02, 0.10, t) * 0.42 + 0.58) * Math.pow(1 - smooth(0.35, 1.02, t), 0.9) + 0.05;
     this.data = new Float32Array(NS * 4 * 4); this.tex = new THREE.DataTexture(this.data, NS, 4, THREE.RGBAFormat, THREE.FloatType); this.tex.magFilter = this.tex.minFilter = THREE.NearestFilter;
     const extra = { uSpine: { value: this.tex }, uSpN: { value: new THREE.Vector2(NS, len) } };

@@ -122,7 +122,7 @@ export function spawnYoung() {
 // ================================================= 이무기
 export function spawnImugi() {
   const hp = 15500 * G.D.hp * (G.loop ? 1 + G.loop * 1.2 : 1); let vort = 0;
-  const W = new Wyrm({ name: '이무기', hj: '螭龍', kind: 'imugi', len: 118, rad: 3.5, hs: 2.15, hp, dmg: 16, touch: 13, xp: 420, d0: 105, eye: [2.2, 1.7, 0.4], cd0: 1.5, dc: [0.4, 0.9, 1.0], ai(W, e, dt) {
+  const W = new Wyrm({ name: '이무기', hj: '蛟龍', kind: 'imugi', len: 118, rad: 3.5, hs: 2.15, hp, dmg: 16, touch: 13, xp: 420, d0: 105, eye: [2.2, 1.7, 0.4], cd0: 1.5, dc: [0.4, 0.9, 1.0], ai(W, e, dt) {
     const P = G.P, p = W.p; e.cd -= dt; e.lt -= dt; e.t2 = (e.t2 || 0) + dt; W.s.jawOpen = damp(W.s.jawOpen, 0.12, 3, dt);
     if (e.ph === 1 && e.hp < e.max * 0.52) { e.ph = 2; e.inv = true; W.set('roar', 2.4); G.bul.length = 0; slowmo(0.4, 0.8); sfx('dragonroar'); shake(1); G.ui.toast('이무기가 하늘을 부른다', '벼락과 소용돌이를 피하라'); if (G.au) G.au.intensity(1); }
     if (e.st === 'enter') { W.steer(P.x + 30, 22, P.z + 30, 34, 1.1, dt, 3); W.s.look = null; if (e.t > 1.9) { W.set('swim'); } }

@@ -93,14 +93,14 @@ export class Fx {
     this.sp = new Ring(900, [['aP', 4], ['aA', 4], ['aS', 2]], new THREE.ShaderMaterial({ uniforms: shared(), fragmentShader: SPR, ...pm, vertexShader: /* glsl */`
       attribute vec4 aP,aA; attribute vec2 aS; varying vec2 q; varying vec4 vC; varying vec3 vW; varying vec2 vT;
       void main(){ q=position.xy; vC=aA; vT=aS; vec3 R=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]), Up=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]); vec3 w=aP.xyz+(R*q.x+Up*q.y)*aP.w; vW=w; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); gl_Position.z-=.0004*gl_Position.w; }` }), geo);
-    this._numbers(geo); this.t = 0; this.spn = 0;
+    this._numbers(geo); this.t = 0; this.spn = 0; this.hot = 0; // 번쩍임이 몰리면 서로 눅인다
     this.pf.mesh.renderOrder = 3; this.sg.mesh.renderOrder = 20; this.gl.mesh.renderOrder = 21; this.sp.mesh.renderOrder = 22; this.nm.mesh.renderOrder = 30;
     scene.add(this.pf.mesh, this.gl.mesh, this.sg.mesh, this.sp.mesh, this.nm.mesh);
   }
   _numbers(geo) {
     const S = 96, n = GLY.length, W = 1024, cols = Math.floor(W / S), H = Math.ceil(n / cols) * S; const cv = document.createElement('canvas'); cv.width = W; cv.height = Math.max(256, H); const x = cv.getContext('2d'); const tex = new THREE.CanvasTexture(cv); tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; this.gw = new Array(n).fill(0.5);
-    const draw = () => { x.clearRect(0, 0, cv.width, cv.height); x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `${S * 0.98}px "East Sea Dokdo", "Nanum Brush Script", sans-serif`; x.lineJoin = 'round'; for (let i = 0; i < n; i++) { const cx = (i % cols + 0.5) * S, cy = (Math.floor(i / cols) + 0.5) * S; this.gw[i] = x.measureText(GLY[i]).width / S; x.lineWidth = S * 0.13; x.strokeStyle = '#f00'; x.strokeText(GLY[i], cx, cy); x.fillStyle = '#ff0'; x.fillText(GLY[i], cx, cy); } tex.needsUpdate = true; };
-    draw(); if (document.fonts) document.fonts.load(`64px "East Sea Dokdo"`, GLY).then(draw).catch(() => {});
+    const draw = () => { x.clearRect(0, 0, cv.width, cv.height); x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `${S * 0.98}px dokdo, sans-serif`; x.lineJoin = 'round'; for (let i = 0; i < n; i++) { const cx = (i % cols + 0.5) * S, cy = (Math.floor(i / cols) + 0.5) * S; this.gw[i] = x.measureText(GLY[i]).width / S; x.lineWidth = S * 0.13; x.strokeStyle = '#f00'; x.strokeText(GLY[i], cx, cy); x.fillStyle = '#ff0'; x.fillText(GLY[i], cx, cy); } tex.needsUpdate = true; };
+    draw(); if (document.fonts) document.fonts.load(`64px dokdo`, GLY).then(draw).catch(() => {});
     this.nm = new Ring(420, [['aP', 4], ['aS', 4], ['aA', 4]], new THREE.ShaderMaterial({ uniforms: { uNow: NOW, t: { value: tex }, uInkCol: U.uInkCol }, ...pm, depthTest: false,
       vertexShader: /* glsl */`attribute vec4 aP,aS,aA; uniform float uNow; varying vec2 vu; varying vec4 vC; varying float vk; void main(){ float k=(uNow-aP.w)/aA.w; if(k<0.||k>=1.){ gl_Position=vec4(2.,2.,2.,1.); return; } vk=k; float gi=aS.z; vec2 g=vec2(mod(gi,${cols}.),floor(gi/${cols}.)); vu=(g+vec2(position.x*.5+.5,.5-position.y*.5))*vec2(${(S / W).toFixed(6)},${(S / Math.max(256, H)).toFixed(6)}); vu.y=1.-vu.y;
         vec4 v=viewMatrix*vec4(aP.xyz,1.); float pop=k<.14?mix(.2,1.35,k/.14):mix(1.35,1.,min(1.,(k-.14)/.12)); float sz=aS.y*pop*(1.-smoothstep(.75,1.,k)*.35); float dz=clamp(-v.z*.021,.5,3.2); v.xy+=vec2(aS.x*sz+position.x*sz*.62,position.y*sz*.62+k*(2.4-k)*1.7+aS.w)*dz; vC=vec4(aA.rgb,1.); gl_Position=projectionMatrix*v; }`,
@@ -113,12 +113,12 @@ export class Fx {
   // type 0 연기 1 불꽃 2 물보라 3 먹
   puff(type, x, y, z, vx, vy, vz, life, s0, s1, ca, cb, drag = 1.5, grav = 0, vr = 0) { const k = this.pf.next(), a = this.pf.at; a.aP.setXYZW(k, x, y, z, this.t); a.aV.setXYZW(k, vx, vy, vz, life); a.aS.setXYZW(k, s0, s1, rnd(TAU), vr || rnd(-0.8, 0.8)); a.aK.setXYZW(k, type, drag, grav, rnd()); a.aA.setXYZ(k, ca[0], ca[1], ca[2]); a.aB.setXYZ(k, cb[0], cb[1], cb[2]); }
   // type 0 불티(속도 방향) 1 번쩍 2 고리 3 별섬광 4 불꽃혀
-  glow(type, x, y, z, vx, vy, vz, life, s0, s1, ca, cb = ca, drag = 0.8, grav = 0) { const k = this.gl.next(), a = this.gl.at; a.aP.setXYZW(k, x, y, z, this.t); a.aV.setXYZW(k, vx, vy, vz, life); a.aS.setXYZW(k, s0, s1, rnd(TAU), 0); a.aK.setXYZW(k, type, drag, grav, rnd()); a.aA.setXYZ(k, ca[0], ca[1], ca[2]); a.aB.setXYZ(k, cb[0], cb[1], cb[2]); }
+  glow(type, x, y, z, vx, vy, vz, life, s0, s1, ca, cb = ca, drag = 0.8, grav = 0) { if (type === 1 || type === 3) { const q = 1 / (1 + Math.max(0, this.hot - 5) * 0.14); this.hot += s1 * 0.12; s0 *= 0.6 + 0.4 * q; s1 *= 0.6 + 0.4 * q; if (q < 1) ca = [ca[0] * q, ca[1] * q, ca[2] * q]; } const k = this.gl.next(), a = this.gl.at; a.aP.setXYZW(k, x, y, z, this.t); a.aV.setXYZW(k, vx, vy, vz, life); a.aS.setXYZW(k, s0, s1, rnd(TAU), 0); a.aK.setXYZW(k, type, drag, grav, rnd()); a.aA.setXYZ(k, ca[0], ca[1], ca[2]); a.aB.setXYZ(k, cb[0], cb[1], cb[2]); }
   // kind 0 빛 1 붓(흰 연기) 2 번개
   seg(ax, ay, az, ta, bx, by, bz, tb, life, w0, w1, r, g, b, kind = 0) { const k = this.sg.next(), a = this.sg.at; a.aP.setXYZW(k, ax, ay, az, ta); a.aV.setXYZW(k, bx, by, bz, tb); a.aS.setXYZW(k, life, w0, w1, 0); a.aA.setXYZW(k, r, g, b, kind); }
   // 이번 프레임에만 보이는 빛. type 0 부드러운 빛 1 혼불 2 고리 3 십자섬광 4 소용돌이
   sprite(type, x, y, z, s, r, g, b, k = 1, seed = 0) { if (this.spn >= this.sp.max) return; const i = this.spn++, a = this.sp.at; a.aP.setXYZW(i, x, y, z, s); a.aA.setXYZW(i, r, g, b, k); a.aS.setXY(i, type, seed); }
-  update(dt) { this.t += dt; NOW.value = this.t; }
+  update(dt) { this.t += dt; NOW.value = this.t; this.hot *= Math.exp(-dt * 7); }
   flush() {
     this.pf.flush(); this.gl.flush(); this.sg.flush(); this.nm.flush(); const s = this.sp; s.mesh.geometry.instanceCount = this.spn; s.mesh.visible = this.spn > 0;
     if (this.spn) for (const n in s.at) { const a = s.at[n]; a.clearUpdateRanges(); a.addUpdateRange(0, this.spn * a.itemSize); a.needsUpdate = true; } this.spn = 0;

@@ -7,7 +7,7 @@ import { Lights } from '../gfx/shared.js';
 import { isleHit, planks, updateIsles } from './world.js';
 import { clamp, damp, lerp, dist2, rnd, angDiff, TAU, smooth } from '../core/math.js';
 
-export const BASE = { dmg: 1, cd: 1, area: 1, spd: 1, turn: 1, crit: 0.06, critD: 2, proj: 0, regen: 0, hp: 100, armor: 0, magnet: 12, xp: 1, luck: 0, ram: 1, ramCd: 1, ramN: 1, breath: 1, breathT: 2.6, gauge: 1, dur: 1, kb: 1, coin: 1, pspd: 1, revive: 0, reroll: 2 };
+export const BASE = { dmg: 1, cd: 1, area: 1, spd: 1, turn: 1, crit: 0.06, critD: 2, proj: 0, regen: 0, hp: 100, armor: 0, magnet: 17, xp: 1, luck: 0, ram: 1, ramCd: 1, ramN: 1, breath: 1, breathT: 2.6, gauge: 1, dur: 1, kb: 1, coin: 1, pspd: 1, revive: 0, reroll: 2 };
 const V = new THREE.Vector3();
 
 export class Player {
@@ -68,7 +68,7 @@ export class Player {
   }
   // 그리기: 자세, 물거품, 등불
   draw(dt) {
-    const sh = this.ship, E = G.E, SF = E.surf; this.sync(); this.fl = Math.max(0, this.fl - dt * 5); sh.u.uFx.value.x = this.fl * 0.34 + (this.inv > 0.3 && this.dashT <= 0 ? 0.12 + 0.12 * Math.sin(G.t * 40) : 0);
+    const sh = this.ship, E = G.E, SF = E.surf; this.sync(); this.fl = Math.max(0, this.fl - dt * 7); { const q = this.fl * this.fl, b = this.inv > 0.5 && this.dashT <= 0 ? 0.10 + 0.10 * Math.sin(G.t * 22) : 0; sh.u.uFx.value.x = q * 0.16; sh.u.uTint.value.set(1 + q * 1.1 + b, 1 + q * 0.5 + b, 1 + q * 0.3 + b, 1); }
     sh.unfurl = damp(sh.unfurl, this.dashT > 0 ? 1 : 0, this.dashT > 0 ? 16 : 3.2, dt); sh.update(dt, clamp(this.sp / 15.5, 0, 1.6), this.w); if (this.dead) return; const s = Math.sin(this.h), c = Math.cos(this.h), k = clamp(this.sp / 15.5, 0, 2.4), dash = this.dashT > 0;
     SF.decal(D.SHADOW, this.x, this.z, 6.2, 14.5, this.h, [0, 0, 0], 0, 0, 0.8); if (dt > 0) {
       // 뱃머리에서 갈라지는 물살

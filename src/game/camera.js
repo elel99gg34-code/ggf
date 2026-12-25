@@ -1,7 +1,7 @@
 // 카메라: 추적, 흔들림, 연출용 고정 시점
 import * as THREE from '../../vendor/three.module.min.js';
 import { G, Waves } from './core.js';
-import { clamp, damp, dampAngle, angDiff, lerp, noise1, ease, dist2 } from '../core/math.js';
+import { clamp, damp, dampAngle, angDiff, lerp, noise1, ease, dist2, smooth } from '../core/math.js';
 
 export class Cam {
   constructor(cam) { this.c = cam; this.yaw = 0; this.pos = new THREE.Vector3(0, 15, -40); this.look = new THREE.Vector3(); this.fov = 55; this.trauma = 0; this.dist = 40; this.hgt = 15; this.ox = 0; this.oy = 0; this.side = 0; this.shot = null; this.kick = 0; this.zoom = 1; this.k = 1; this.idle = 9; }
@@ -16,8 +16,8 @@ export class Cam {
     // 적이 몰린 뱃전 쪽으로 살짝 시선을 돌린다
     let sx = 0, w = 0; for (const e of G.en) { const d = Math.sqrt(dist2(e.x, e.z, P.x, P.z)); if (d < 100) { const a = angDiff(P.h, Math.atan2(e.x - P.x, e.z - P.z)); const k = (1 - d / 100) * (e.big ? 3 : 1); if (Math.abs(a) < 2.3) { sx += clamp(a, -1.2, 1.2) * k; } w += k; } }
     let tgt = w > 0.3 ? clamp((sx / w) * 0.38, -0.42, 0.42) : 0; let dk = 1;
-    if (G.boss && !G.boss.dead) { const B = G.boss, a = angDiff(P.h, Math.atan2(B.x - P.x, B.z - P.z)); tgt = clamp(a * 0.42, -0.85, 0.85); dk = 1.22; }
-    this.side = damp(this.side, tgt, 1.1, dt); this.k = damp(this.k, dk * (1 + clamp(w, 0, 9) * 0.014) * (port ? 1.26 : 1), 1.2, dt);
+    if (G.boss && !G.boss.dead) { const B = G.boss, a = angDiff(P.h, Math.atan2(B.x - P.x, B.z - P.z)); const q = Math.abs(a); tgt = Math.sign(a) * clamp(q - 0.36, 0, 1.25) * (1 - smooth(2.35, 2.95, q)); dk = 1.24; }
+    this.side = damp(this.side, tgt, G.boss ? 1.7 : 1.1, dt); this.k = damp(this.k, dk * (1 + clamp(w, 0, 9) * 0.014) * (port ? 1.26 : 1), 1.2, dt);
     this.yaw = dampAngle(this.yaw, P.h, 2.1, dt); const y = this.yaw + this.side + this.ox; const D = 39 * this.k * this.zoom, el = 0.36 + this.oy * 0.9 + (port ? 0.10 : 0) + (this.k - 1) * 0.12; const s = Math.sin(y), c = Math.cos(y);
     const ch = Math.cos(el), sh = Math.sin(el); const sp = clamp(P.sp / 40);
     return { p: [P.x - s * D * ch, 3.2 + D * sh + P.y * 0.35, P.z - c * D * ch], l: [P.x + s * (13 + sp * 5), 4.6 + P.y * 0.45, P.z + c * (13 + sp * 5)], f: (port ? 66 : 55) + sp * 9 + this.kick * 6 };

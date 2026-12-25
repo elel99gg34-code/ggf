@@ -33,7 +33,7 @@ export class Engine {
     const rt = new THREE.WebGLRenderTarget(n, n, { depthBuffer: true, generateMipmaps: false });
     rt.depthTexture = new THREE.DepthTexture(n, n, THREE.UnsignedIntType);
     rt.depthTexture.compareFunction = THREE.LessEqualCompare; rt.depthTexture.magFilter = THREE.LinearFilter; rt.depthTexture.minFilter = THREE.LinearFilter;
-    this.shRT = rt; U.uShadowT.value = rt.depthTexture;
+    this.shRT = rt; U.uShadowT.value = rt.depthTexture; this.r.setRenderTarget(rt); this.r.clear(true, true, false); this.r.setRenderTarget(null); // 그림자를 끈 화질에서도 비교 샘플러가 유효해야 한다
     this.shCam = new THREE.OrthographicCamera(-52, 52, 52, -52, 1, 260); this.shCam.layers.set(LAYER.SHADOW);
   }
   _reflect() {

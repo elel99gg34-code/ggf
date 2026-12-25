@@ -3,7 +3,7 @@ import * as THREE from '../../vendor/three.module.min.js';
 import { U, G_COMMON, G_SHADOW } from './shared.js';
 import { LAYER } from './engine.js';
 
-const KEYS = ['uTime', 'uCam', 'uKeyDir', 'uKeyCol', 'uAmbUp', 'uAmbDn', 'uRimCol', 'uInkCol', 'uFogCol', 'uFogP', 'uSkyTop', 'uSkyMid', 'uSkyHor', 'uGlowDir', 'uGlowCol', 'uLP', 'uLC', 'uFlash', 'uNoiseT', 'uBrushT', 'uShadowT', 'uShadowM', 'uShadowOn', 'uPx', 'uWind', 'uClipY'];
+const KEYS = ['uTime', 'uCam', 'uKeyDir', 'uKeyCol', 'uAmbUp', 'uAmbDn', 'uRimCol', 'uInkCol', 'uFogCol', 'uFogP', 'uSkyTop', 'uSkyMid', 'uSkyHor', 'uGlowDir', 'uGlowCol', 'uLP', 'uLC', 'uFlash', 'uNoiseT', 'uBrushT', 'uShadowT', 'uShadowM', 'uShadowOn', 'uPx', 'uWind', 'uClipY', 'uNear'];
 const shared = () => { const o = {}; for (const k of KEYS) o[k] = U[k]; return o; };
 
 const VERT = /* glsl */`
@@ -78,12 +78,14 @@ vec3 pattern(vec3 c, float id, vec2 uv, vec3 L, vec3 N, inout float ink, inout f
 `;
 
 const FRAG = G_COMMON + G_SHADOW + PATTERN + /* glsl */`
-varying vec3 vN,vW,vL,vC; varying vec2 vUv; varying vec4 vM,vFx,vTn; uniform float uClipY; uniform vec3 uGhost;
+varying vec3 vN,vW,vL,vC; varying vec2 vUv; varying vec4 vM,vFx,vTn; uniform float uClipY; uniform vec3 uGhost; uniform vec2 uNear;
 #ifdef MAP
 uniform sampler2D uMap;
 #endif
 void main(){
   if(vW.y<uClipY) discard;
+  // 카메라를 가리는 것은 점점이 비운다
+  if(uNear.y>0.){ float nz=distance(vW,uCam); if(nz<uNear.y){ vec2 a=floor(gl_FragCoord.xy), h=floor(a*.5); float th=fract(h.x*.5+h.y*h.y*.75)*.25+fract(a.x*.5+a.y*a.y*.75)+.03; if(th>smoothstep(uNear.x,uNear.y,nz)) discard; } }
   // 두 동강: 톱니 모양 단면
   if(vFx.w!=0.){ float j=(texture2D(uNoiseT,vL.xy*.11).a-.5)*3.4+sin(vL.y*5.)*.25; if((vL.z+j)*vFx.w<0.) discard; }
   float gone=vFx.y; vec4 nt=texture2D(uNoiseT,vL.xy*.10+vL.zz*.07);
@@ -94,7 +96,7 @@ void main(){
   #else
   vec3 N=normalize(vN)*(gl_FrontFacing?1.:-1.); vec3 V=normalize(uCam-vW); float ink=0., sp=vM.y; vec3 base=pattern(vC,vM.w,vUv,vL,N,ink,sp); 
   #ifdef MAP
-  { vec4 tx=texture2D(uMap,vUv); base*=tx.rgb; }
+  { vec2 q=vUv; if(!gl_FrontFacing) q.x=1.-q.x; vec4 tx=texture2D(uMap,q); base*=tx.rgb*(gl_FrontFacing?1.:1.9); }
   #endif
   base*=vTn.rgb; if(!gl_FrontFacing) base*=.45;
   vec3 ap=abs(N); vec2 tu=ap.y>.6?vL.xz:(ap.x>ap.z?vL.zy:vL.xy); float br=texture2D(uBrushT,tu*.15+vFx.z).r-.5, wash=texture2D(uBrushT,tu*.06+.21).g-.5;
