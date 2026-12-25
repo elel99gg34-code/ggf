@@ -2,7 +2,7 @@
 import { Engine, bakePano } from './gfx/engine.js';
 import { Fx } from './gfx/fx.js';
 import { G } from './game/core.js';
-import { buildAssets } from './game/assets.js';
+import { buildAssets, forge, warm } from './game/assets.js';
 import { Player } from './game/player.js';
 import { Cam } from './game/camera.js';
 import { Input } from './game/input.js';
@@ -24,10 +24,11 @@ async function boot() {
   bar(0.10, '종이를 펴는 중'); await breathe(); const fonts = Promise.all(['64px dokdo', '32px "Yuji Boku"', '20px song', '16px gowun', '700 16px gowun'].map((f) => document.fonts.load(f, '귀龜'))).catch(() => {}); await UI.bake();
   bar(0.2, '산을 그리는 중'); const pano = bakePano(E.r, q ? 4096 : 2048, q ? 256 : 128); let k; while ((k = pano.step()) < 1) { bar(0.2 + k * 0.14); await breathe(); }
   let i = 0; const T = ['배를 짓는 중', '노를 거는 중', '화약을 재는 중', '귀신을 부르는 중']; for (const p of buildAssets(E.scene)) { bar(0.34 + p * 0.34, T[Math.min(3, Math.floor(p * 4))]); if (i++ % 2) await breathe(); }
+  bar(0.69, '용을 깨우는 중'); for (const _ of forge()) await breathe();
   G.fx = new Fx(E.scene, q); G.P = new Player(E.scene); G.cam = new Cam(E.cam); G.inp = new Input(canvas); document.documentElement.classList.toggle('touch', G.inp.touch); bar(0.72, '줄을 고르는 중'); await breathe();
   au.o.q = q; for (const p of au.build()) { bar(0.72 + p * 0.24); await (p < 0.97 && au.job ? new Promise((r) => setTimeout(r, 30)) : breathe()); } await fonts; const ui = (G.ui = new UI($('ui'))); ui.qNow = q; for (const n of ['mus', 'shake']) ui.applyOpt(n);
   document.addEventListener('visibilitychange', () => { au.hide(document.hidden); if (document.hidden && G.mode === 'play') ui.pause(); }); const wake = () => { au.unlock(); }; addEventListener('pointerdown', wake); addEventListener('keydown', wake);
-  enterTitle(); ui.menus.title(true); bar(0.98, '닻을 올리는 중'); await breathe(); render(0.016, 0.016); bar(1); await breathe();
+  enterTitle(); ui.menus.title(true); bar(0.98, '닻을 올리는 중'); await breathe(); const td = G.titleDraw; let cool; G.titleDraw = (dt) => { td(dt); cool = warm(E.scene, G.fx, 0, 30); }; render(0.016, 0.016); cool(); G.titleDraw = td; bar(1); await breathe();
   // 화질을 저절로 맞춘다
   let last = performance.now(), acc = 0, n = 0, low = 0, high = 0; const auto = o.q < 0; const loop = (now) => {
     requestAnimationFrame(loop); if (window.__hold) return; const raw = (now - last) / 1000; last = now; const rdt = Math.min(raw, 0.05); G.inp.poll(); const dt = tick(rdt); ui.update(rdt); if (G.au) G.au.update(rdt); render(dt, rdt);

@@ -28,22 +28,39 @@ function clawGeo(skin, claw) {
   const s = new Sculpt(); s.ink(skin, PAT.NONE).chain([[0, 0, 0], [0.9, -0.5, -0.5], [1.5, -1.5, 0.1], [1.7, -2.3, 0.5]], 0.62, 0.34, 0.2); for (const [x, z] of [[-0.45, 0.9], [0.1, 1.1], [0.6, 0.9], [0.1, -0.7]]) { s.ink(skin).cap(1.7, -2.4, 0.5, 1.7 + x, -2.75, 0.5 + z, 0.26, 0.18, 0.1); s.ink(claw, 0, 0, 0.6).cap(1.7 + x, -2.75, 0.5 + z, 1.7 + x * 1.35, -3.3, 0.5 + z * 1.35, 0.15, 0.02, 0.03); } const g = new Geo(); g.raw(s.mesh([-0.8, -3.5, -1.3, 2.9, 0.8, 2.3], 0.13)); return g.build();
 }
 
+// 모양은 종류와 크기마다 한 번만 짓고 돌려쓴다 (등장하는 순간 화면이 멎지 않게)
+const SKINS = {
+  dragon: { skin: '#40344c', belly: '#8e3a34', fin: '#cf4a22', mane: '#e0501f', horn: '#d9c48c', eye: '#ff6a2a', brow: '#8a2a1e' },
+  young: { skin: '#3f7f6e', belly: '#d8b46a', fin: '#c9563a', mane: '#c9563a', horn: '#fff', eye: '#fff08a', brow: '#2b5f58' },
+  imugi: { skin: '#2f6a80', belly: '#d9c08a', fin: '#d2572f', mane: '#c8472a', horn: '#fff', eye: '#fff08a', brow: '#24505e' },
+};
+const made = new Map();
+const once = (k, f) => { if (!made.has(k)) made.set(k, f()); return made.get(k); };
+const headGeo = (kind) => once('h' + kind, () => {
+  const P = SKINS[kind], dark = kind === 'dragon'; const D = dragonHead({ skin: P.skin, belly: P.belly, mane: P.mane, horn: P.horn, eye: P.eye, brow: P.brow, hornless: !dark, neck: false, dark, cell: kind === 'young' ? 0.14 : 0.10 });
+  const hg = new Geo(); hg.at(0, -2.2, -0.9, 0, 0, 0, 1, () => { hg.raw(D.up); }); const W = D.whisker; const b0 = hg.p.length / 3; for (let i = 0; i < W.p.length; i += 3) hg.p.push(W.p[i], W.p[i + 1] - 2.2, W.p[i + 2] - 0.9); hg.n.push(...W.n); hg.c.push(...W.c); hg.uv.push(...W.uv); hg.m.push(...W.m.map((v, i) => (i % 4 === 2 ? 0.12 : v))); hg.i.push(...W.i.map((i) => i + b0));
+  const jg = new Geo(); jg.raw(D.lo); for (let i = 0; i < jg.p.length; i += 3) { jg.p[i + 1] -= 1.75; jg.p[i + 2] -= 1.7; } return [hg.build(), jg.build()];
+});
+const trunkGeo = (kind, len, rad) => once(`b${kind},${len},${rad}`, () => {
+  const P = SKINS[kind], rf = (t) => rad * (smooth(-0.02, 0.10, t) * 0.42 + 0.58) * Math.pow(1 - smooth(0.35, 1.02, t), 0.9) + 0.05;
+  return bodyGeo({ rad: rf, len, skin: P.skin, belly: P.belly, fin: P.fin, finH: kind === 'dragon' ? 0.75 : 0.55, scale: rad * 0.42, rings: kind === 'young' ? 60 : 120, seg: kind === 'young' ? 10 : 16 }).build();
+});
+const legGeo = () => once('claw', () => clawGeo(SKINS.dragon.skin, '#e8dcb0'));
+export function* forge(list) { for (const [kind, len, rad] of list) { trunkGeo(kind, len, rad); yield; headGeo(kind); if (kind === 'dragon') legGeo(); yield; } }
+
 export class Serpent {
   constructor(scene, { len = 70, rad = 3, kind = 'imugi', headScale = 1.6 } = {}) {
-    const dark = kind === 'dragon'; const P = dark ? { skin: '#40344c', belly: '#8e3a34', fin: '#cf4a22', mane: '#e0501f', horn: '#d9c48c', eye: '#ff6a2a', brow: '#8a2a1e' } : kind === 'young' ? { skin: '#3f7f6e', belly: '#d8b46a', fin: '#c9563a', mane: '#c9563a', horn: '#fff', eye: '#fff08a', brow: '#2b5f58' } : { skin: '#2f6a80', belly: '#d9c08a', fin: '#d2572f', mane: '#c8472a', horn: '#fff', eye: '#fff08a', brow: '#24505e' };
-    this.len = len; this.R = rad; this.kind = kind; this.hs = headScale; const rf = (t) => rad * (smooth(-0.02, 0.10, t) * 0.42 + 0.58) * Math.pow(1 - smooth(0.35, 1.02, t), 0.9) + 0.05;
+    this.len = len; this.R = rad; this.kind = kind; this.hs = headScale;
     this.data = new Float32Array(NS * 4 * 4); this.tex = new THREE.DataTexture(this.data, NS, 4, THREE.RGBAFormat, THREE.FloatType); this.tex.magFilter = this.tex.minFilter = THREE.NearestFilter;
     const extra = { uSpine: { value: this.tex }, uSpN: { value: new THREE.Vector2(NS, len) } };
-    this.body = toonMesh(bodyGeo({ rad: rf, len, skin: P.skin, belly: P.belly, fin: P.fin, finH: dark ? 0.75 : 0.55, scale: rad * 0.42, rings: kind === 'young' ? 60 : 120, seg: kind === 'young' ? 10 : 16 }).build(), { defs: { SPINE: 1 }, extra }); this.u = this.body.u;
-    const D = dragonHead({ skin: P.skin, belly: P.belly, mane: P.mane, horn: P.horn, eye: P.eye, brow: P.brow, hornless: !dark, neck: false, dark, cell: kind === 'young' ? 0.14 : 0.10 });
-    const hg = new Geo(); hg.at(0, -2.2, -0.9, 0, 0, 0, 1, () => { hg.raw(D.up); }); const wg = new Geo(); wg.M.makeTranslation(0, -2.2, -0.9); const W = D.whisker; const b0 = hg.p.length / 3; for (let i = 0; i < W.p.length; i += 3) { hg.p.push(W.p[i], W.p[i + 1] - 2.2, W.p[i + 2] - 0.9); } hg.n.push(...W.n); hg.c.push(...W.c); hg.uv.push(...W.uv); hg.m.push(...W.m.map((v, i) => (i % 4 === 2 ? 0.12 : v))); hg.i.push(...W.i.map((i) => i + b0));
-    this.head = new THREE.Group(); this.hm = toonMesh(hg.build()); this.hm.u.uFx = this.u.uFx; this.hm.u.uTint = this.u.uTint; this.head.add(this.hm); for (const c of this.hm.children) { c.material.uniforms.uFx = this.u.uFx; } this.hm.material.uniforms.uFx = this.u.uFx; this.hm.material.uniforms.uTint = this.u.uTint;
-    const jg = new Geo(); jg.raw(D.lo); for (let i = 0; i < jg.p.length; i += 3) { jg.p[i + 1] -= 1.75; jg.p[i + 2] -= 1.7; } this.jaw = toonMesh(jg.build()); this.jaw.position.set(0, -0.45, 0.8); this.jaw.material.uniforms.uFx = this.u.uFx; for (const c of this.jaw.children) c.material.uniforms.uFx = this.u.uFx; this.head.add(this.jaw); this.head.scale.setScalar(headScale);
-    this.legs = []; if (dark) { const cg = clawGeo(P.skin, '#e8dcb0'); for (const [t, s] of [[0.20, 1], [0.20, -1], [0.55, 1], [0.55, -1]]) { const m = toonMesh(cg); m.material.uniforms.uFx = this.u.uFx; for (const c of m.children) c.material.uniforms.uFx = this.u.uFx; this.legs.push({ m, t, s }); } }
+    this.body = toonMesh(trunkGeo(kind, len, rad), { defs: { SPINE: 1 }, extra }); this.u = this.body.u; const [hg, jg] = headGeo(kind); const fx = (m) => { m.material.uniforms.uFx = this.u.uFx; for (const c of m.children) c.material.uniforms.uFx = this.u.uFx; };
+    this.head = new THREE.Group(); this.hm = toonMesh(hg); this.hm.u.uFx = this.u.uFx; this.hm.u.uTint = this.u.uTint; fx(this.hm); this.hm.material.uniforms.uTint = this.u.uTint;
+    this.jaw = toonMesh(jg); this.jaw.position.set(0, -0.45, 0.8); fx(this.jaw); this.head.add(this.hm, this.jaw); this.head.scale.setScalar(headScale);
+    this.legs = []; if (kind === 'dragon') for (const [t, s] of [[0.20, 1], [0.20, -1], [0.55, 1], [0.55, -1]]) { const m = toonMesh(legGeo()); fx(m); this.legs.push({ m, t, s }); }
     this.root = new THREE.Group(); this.root.add(this.body, this.head, ...this.legs.map((l) => l.m)); scene.add(this.root); this.scene = scene;
     this.hist = []; this.pts = Array.from({ length: NS }, () => new THREE.Vector3()); this.jawOpen = 0; this.step = len / (NS - 1) / 2; this.look = null; this.wig = 0; this.wigT = 0;
   }
-  dispose() { this.scene.remove(this.root); this.root.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); this.tex.dispose(); }
+  dispose() { this.scene.remove(this.root); this.root.traverse((o) => { if (o.material) o.material.dispose(); }); this.tex.dispose(); }
   // 머리 자취를 초기화: 뒤로 곧게 뻗은 몸
   reset(p, dir) { this.hist.length = 0; const n = Math.ceil(this.len / this.step) + 4; for (let i = 0; i < n; i++) this.hist.push([p.x - dir.x * i * this.step, p.y - dir.y * i * this.step, p.z - dir.z * i * this.step]); this.hp = p.clone(); this.solve(0); }
   // 머리를 p 로 옮기면 몸이 자취를 따라온다

@@ -1,6 +1,6 @@
 // 인스턴스 묶음: 같은 모양은 한 번에 그린다
 import * as THREE from '../../vendor/three.module.min.js';
-import { ToonInst } from '../gfx/toon.js';
+import { ToonInst, toonMesh } from '../gfx/toon.js';
 import * as GH from '../models/ghosts.js';
 import * as PR from '../models/props.js';
 import * as BE from '../models/beasts.js';
@@ -20,6 +20,15 @@ const LIST = [
 export function* buildAssets(scene) {
   let i = 0; for (const [n, f, max, o] of LIST) { const g = f(); I[n] = new ToonInst(g, max, o); scene.add(I[n].group); yield ++i / LIST.length; }
   GEO.flagship = GH.flagship(); yield 1;
+}
+// 큰 뱀들도 미리 지어 둔다: 새끼 이무기, 이무기, 흑룡, 머리말의 흑룡
+export const forge = () => BE.forge([['young', 44, 1.55], ['imugi', 118, 3.5], ['dragon', 132, 3.7], ['dragon', 210, 6.6]]);
+// 첫 장면을 그리는 김에 모든 재질과 모양을 물 밑에서 한 번씩 그려 둔다. 처음 나타날 때 끊기지 않는다.
+export function warm(scene, fx, x, z) {
+  const L = [['young', 44, 1.55], ['imugi', 118, 3.5], ['dragon', 132, 3.7]].map(([kind, len, rad], i) => { const s = new BE.Serpent(scene, { kind, len, rad, headScale: 1 }); s.reset(new THREE.Vector3(x + i * 9, -70, z), new THREE.Vector3(0, 0, 1)); return s; });
+  const f = toonMesh(GEO.flagship); f.position.set(x, -90, z); scene.add(f); for (const n in I) if (!I[n].n) put(n, x, -70, z);
+  fx.puff(0, x, -60, z, 0, 0, 0, 0.05, 1, 1, [0, 0, 0], [0, 0, 0]); fx.glow(0, x, -60, z, 0, 0, 0, 0.05, 1, 1, [0, 0, 0]); fx.seg(x, -60, z, 0, x + 1, -60, z, 1, 0.05, 1, 1, 0, 0, 0); fx.num(x, -60, z, 1);
+  return () => { scene.remove(f); L[1].dispose(); L[2].dispose(); L[0].root.visible = false; }; // 하나는 숨겨 둔 채 남겨 셰이더를 붙들어 둔다
 }
 export const begin = () => { for (const k in I) I[k].begin(); };
 export const end = () => { for (const k in I) I[k].end(); };
