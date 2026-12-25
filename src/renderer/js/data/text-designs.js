@@ -1,5 +1,5 @@
 // 텍스트 디자인 100종. 수치는 모두 글자 크기(1em) 기준.  효과 문법은 core/textfx.js 참고.
-import { conic, lin, pat, tex } from '../core/fill.js';
+import { lin, pat, tex } from '../core/fill.js';
 
 const fill = (c = '@', o = {}) => ({ k: 'fill', c, ...o });
 const stroke = (c, w, o = {}) => ({ k: 'stroke', c, w, ...o });
@@ -179,4 +179,3 @@ export const designById = (id) => TEXT_DESIGNS.find((d) => d.id === id);
 export function designProps(d) {
   return { font: d.font, weight: d.weight, italic: !!d.italic, fill: d.fill, ls: d.ls, lh: d.lh, align: d.align, caps: !!d.caps, underline: false, strike: false, spans: [], fx: { design: d.id, ...structuredClone(d.fx) } };
 }
-export { conic };
