@@ -1,0 +1,42 @@
+# 귀선 윈도우 설치 파일: 만들고, 진짜 윈도우에 깔아서 켜 보고, 지워 본다
+name: 귀선 윈도우 설치 파일
+on:
+  push:
+    branches: ['claude/sleepy-newton-wp7io4']
+    paths: ['desktop/**', '.github/workflows/gwiseon-windows.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: { group: 'gwiseon-${{ github.ref }}', cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends nsis
+      - run: npm ci --no-audit --no-fund
+        working-directory: desktop
+      - run: npm run dist
+        working-directory: desktop
+      - uses: actions/upload-artifact@v7
+        with: { name: Gwiseon-Setup, path: desktop/out/*.exe, compression-level: 0, retention-days: 7 }
+  try:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v8
+        with: { name: Gwiseon-Setup, path: setup }
+      - run: npm install --no-audit --no-fund --no-save playwright-core@1.66.1
+        working-directory: desktop
+      - run: ./desktop/test/try.ps1
+        shell: pwsh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: Gwiseon-pictures, path: shots, retention-days: 7, if-no-files-found: ignore }
