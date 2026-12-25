@@ -13,10 +13,11 @@ import { load } from './core/save.js';
 import { Audio } from './audio/engine.js';
 
 const $ = (i) => document.getElementById(i), bar = (k, t) => { $('bbar').style.transform = `scaleX(${k})`; if (t) $('bmsg').textContent = t; }, breathe = () => new Promise((r) => setTimeout(r, 0));
-const phone = matchMedia('(pointer: coarse)').matches; const Q = new URLSearchParams(location.search);
+const phone = matchMedia('(pointer: coarse)').matches; const au = (G.au = new Audio({ q: 1 })); const Q = new URLSearchParams(location.search);
 
 function guess() { const m = navigator.deviceMemory || 8, c = navigator.hardwareConcurrency || 4; return phone ? (m >= 6 && c >= 6 ? 1 : 0) : c >= 6 ? 2 : 1; }
 async function boot() {
+  au.hire();
   G.save = load(); const o = G.save.opt, q = Q.has('q') ? +Q.get('q') : o.q >= 0 ? o.q : guess(); bar(0.03, '먹을 가는 중'); await breathe();
   const canvas = $('gl'); let E; try { E = G.E = new Engine(canvas, { quality: q }); } catch (e) { $('bmsg').textContent = '이 브라우저에서는 3D 화면(WebGL2)을 열 수 없어. 다른 브라우저로 열어 줘.'; console.error(e); return; }
   const dpr = () => Math.min(devicePixelRatio || 1, q >= 2 ? 2 : q === 1 ? 1.5 : 1.15) * (phone && q < 2 ? 0.9 : 1); const fit = () => { E.resize(innerWidth, innerHeight, dpr()); }; fit(); addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 250));
@@ -24,8 +25,8 @@ async function boot() {
   bar(0.2, '산을 그리는 중'); const pano = bakePano(E.r, q ? 4096 : 2048, q ? 256 : 128); let k; while ((k = pano.step()) < 1) { bar(0.2 + k * 0.14); await breathe(); }
   let i = 0; const T = ['배를 짓는 중', '노를 거는 중', '화약을 재는 중', '귀신을 부르는 중']; for (const p of buildAssets(E.scene)) { bar(0.34 + p * 0.34, T[Math.min(3, Math.floor(p * 4))]); if (i++ % 2) await breathe(); }
   G.fx = new Fx(E.scene, q); G.P = new Player(E.scene); G.cam = new Cam(E.cam); G.inp = new Input(canvas); document.documentElement.classList.toggle('touch', G.inp.touch); bar(0.72, '줄을 고르는 중'); await breathe();
-  G.au = new Audio(); for (const p of G.au.build()) { bar(0.72 + p * 0.24); await breathe(); } await fonts; const ui = (G.ui = new UI($('ui'))); ui.onQuality = (v) => { if (v !== q) ui.hud.toast('화질', '다시 열면 바뀐 화질로 그린다'); }; for (const n of ['mus', 'shake']) ui.applyOpt(n);
-  const wake = () => { G.au.unlock(); }; addEventListener('pointerdown', wake); addEventListener('keydown', wake);
+  au.o.q = q; for (const p of au.build()) { bar(0.72 + p * 0.24); await (p < 0.97 && au.job ? new Promise((r) => setTimeout(r, 30)) : breathe()); } await fonts; const ui = (G.ui = new UI($('ui'))); ui.onQuality = (v) => { if (v !== q) ui.hud.toast('화질', '다시 열면 바뀐 화질로 그린다'); }; for (const n of ['mus', 'shake']) ui.applyOpt(n);
+  document.addEventListener('visibilitychange', () => { au.hide(document.hidden); if (document.hidden && G.mode === 'play') ui.pause(); }); const wake = () => { au.unlock(); }; addEventListener('pointerdown', wake); addEventListener('keydown', wake);
   enterTitle(); ui.menus.title(true); bar(0.98, '닻을 올리는 중'); await breathe(); render(0.016, 0.016); bar(1); await breathe();
   // 화질을 저절로 맞춘다
   let last = performance.now(), acc = 0, n = 0, low = 0, high = 0; const auto = o.q < 0; const loop = (now) => {
