@@ -57,10 +57,13 @@ export function parseProbe(log: string): Omit<MediaInfo, 'path' | 'size'> {
     audio: a ? { codec: a[1] } : undefined,
   }
 }
+const lastTime = (log: string) => { const t = [...log.matchAll(/time=(\d+):(\d+):(\d+(?:\.\d+)?)/g)].at(-1); return t ? Number(t[1]) * 3600 + Number(t[2]) * 60 + Number(t[3]) : 0 }
 export async function probe(path: string): Promise<MediaInfo> {
   const size = (await stat(path)).size
   const r = parseProbe(await run(['-i', path], { okCode: true }))
   if (!r.video && !r.audio) throw new UserError(`영상이나 소리 파일이 아니에요: ${basename(path)}`)
+  // 브라우저나 녹화 프로그램이 만든 WebM에는 길이가 적혀 있지 않을 때가 있어 끝까지 훑어서 잰다
+  if (!r.duration) r.duration = lastTime(await run(['-i', path, '-map', '0', '-c', 'copy', '-f', 'null', '-'], { okCode: true }))
   return { path, size, ...r }
 }
 

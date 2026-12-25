@@ -1,3 +1,4 @@
+import { flushSync } from 'react-dom'
 import { House, Search, Settings as Gear, Star, X } from 'lucide-react'
 import { memo, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { toolById } from '@shared/tools'
@@ -19,23 +20,24 @@ function NavItem({ id, icon, name, on, busy, onClose }: { id: string; icon: Reac
 function Sidebar() {
   const { settings, view, opened, busy } = useApp()
   const favs = settings!.favorites.map(toolById).filter((t) => !!t)
-  const open = opened.map(toolById).filter((t) => !!t)
+  const open = opened.map(toolById).filter((t) => !!t && !favs.includes(t)) as typeof favs
   return (
     <nav className="sidebar" aria-label="도구">
       <div className="brand"><img src="./icon.png" alt="" />뚝딱</div>
       <button type="button" className="find" onClick={focusSearch}><Search size={16} aria-hidden /><span>도구 찾기</span><Kbd keys="Ctrl+K" /></button>
       <div className="nav">
         <ul><NavItem id="home" icon={<House size={18} strokeWidth={1.75} />} name="처음 화면" on={view === 'home'} /></ul>
-        {favs.length > 0 && <><h2>즐겨찾기</h2><ul>{favs.map((t) => <NavItem key={t.id} id={t.id} icon={<ToolIcon name={t.icon} />} name={t.name} on={view === t.id} busy={busy[t.id]} />)}</ul></>}
-        {open.length > 0 && <><h2>열어 둔 도구</h2><ul>{open.map((t) => <NavItem key={t.id} id={t.id} icon={<ToolIcon name={t.icon} />} name={t.name} on={view === t.id && !favs.includes(t)} busy={busy[t.id]} onClose={() => closeTool(t.id)} />)}</ul></>}
+        {favs.length > 0 && <><h2>즐겨찾기</h2><ul>{favs.map((t) => <NavItem key={t.id} id={t.id} icon={<ToolIcon name={t.icon} />} name={t.name} on={view === t.id} busy={busy[t.id]} onClose={opened.includes(t.id) ? () => closeTool(t.id) : undefined} />)}</ul></>}
+        {open.length > 0 && <><h2>열어 둔 도구</h2><ul>{open.map((t) => <NavItem key={t.id} id={t.id} icon={<ToolIcon name={t.icon} />} name={t.name} on={view === t.id} busy={busy[t.id]} onClose={() => closeTool(t.id)} />)}</ul></>}
       </div>
       <ul className="side-foot"><NavItem id="settings" icon={<Gear size={18} strokeWidth={1.75} />} name="설정" on={view === 'settings'} /></ul>
     </nav>
   )
 }
 export function focusSearch() {
-  openTool('home')
-  setTimeout(() => { const i = document.querySelector<HTMLInputElement>('#home-search'); i?.focus(); i?.select() }, 30)
+  flushSync(() => openTool('home')) // 바로 이어서 친 글자도 놓치지 않게 곧장 옮긴다
+  const i = document.querySelector<HTMLInputElement>('#home-search')
+  i?.focus(); i?.select()
 }
 
 const ToolView = memo(function ToolView({ id, active }: { id: string; active: boolean }) {

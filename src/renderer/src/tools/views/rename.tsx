@@ -5,6 +5,7 @@ import { newRule, planRename, RULE_NAMES, type RenameRule, type RuleKind } from 
 import type { FileInfo } from '@shared/types'
 import { Bench, Button, confirm, cx, Dialog, Drop, Empty, IconBtn, Input, Num, Select, Tick } from '../../kit'
 import { api } from '../../lib/bridge'
+import { SLOW, useGuarded } from '../../lib/guard'
 import { usePayload, useSaved } from '../../lib/hooks'
 import { attempt, toast } from '../../lib/store'
 
@@ -34,7 +35,10 @@ export default function Rename() {
   usePayload((p) => { if (p.paths) void add(p.paths) })
   useEffect(() => { void api.files.undoList().then((l) => setUndoable(l.length)) }, [files])
   const sorted = useMemo(() => (sort === 'added' ? files : [...files].sort((a, b) => (sort === 'date' ? a.mtime - b.mtime : a.name.localeCompare(b.name, 'ko', { numeric: true })))), [files, sort])
-  const plan = useMemo(() => planRename(sorted, rules), [sorted, rules])
+  // 정규식 규칙이 있을 때만 따로 띄운 스레드에서 셈한다
+  const risky = rules.some((r) => r.kind === 'replace' && r.regex && r.find)
+  const guarded = useGuarded('rename', risky ? { files: sorted, rules } : null, [risky && sorted, risky && rules])
+  const plan = useMemo(() => (risky ? (guarded.value ?? planRename(sorted, [])) : planRename(sorted, rules)), [risky, guarded.value, sorted, rules])
   const changed = plan.filter((p) => p.changed)
   const bad = plan.filter((p) => p.problem && (p.changed || p.problem === '같은 이름이 생겨요'))
   const go = () => attempt(async () => {
@@ -49,14 +53,14 @@ export default function Rename() {
       else toast(`${num(r.done)}개 이름을 바꿨어요`, 'ok', last && { label: '되돌리기', run: () => void undo(last.id) })
     } finally { setBusy(false) }
   })
-  const undo = (id: string) => attempt(async () => { const r = await api.files.undo(id); toast(r.failed.length ? `${num(r.done)}개를 되돌렸고, ${num(r.failed.length)}개는 못 되돌렸어요` : `${num(r.done)}개를 되돌렸어요`, r.failed.length ? 'bad' : 'ok'); setPast(await api.files.undoList()); setFiles([]) })
+  const undo = (id: string) => attempt(async () => { const r = await api.files.undo(id); toast(r.failed.length ? `${num(r.done)}개를 되돌렸고, ${num(r.failed.length)}개는 못 되돌렸어요` : `${num(r.done)}개를 되돌렸어요`, r.failed.length ? 'bad' : 'ok'); setPast(null); setUndoable((await api.files.undoList()).length); setFiles([]) })
   const set = (i: number, p: Partial<RenameRule>) => setRules(rules.map((r, j) => (j === i ? ({ ...r, ...p } as RenameRule) : r)))
   const move = (i: number, d: number) => { const l = [...rules]; [l[i], l[i + d]] = [l[i + d], l[i]]; setRules(l) }
   return (
     <Bench side={<>
       {rules.map((r, i) => <section key={r.id} className="rule"><header><b>{i + 1}. {RULE_NAMES[r.kind]}</b><span className="row"><IconBtn icon={ArrowUp} size={14} label="위로" disabled={!i} onClick={() => move(i, -1)} /><IconBtn icon={ArrowDown} size={14} label="아래로" disabled={i === rules.length - 1} onClick={() => move(i, 1)} /><IconBtn icon={X} size={14} label="규칙 빼기" onClick={() => setRules(rules.filter((_, j) => j !== i))} /></span></header><RuleBody r={r} set={(p) => set(i, p)} /></section>)}
       <section><h4 className="sideh">{rules.length ? '규칙 더 쌓기' : '어떻게 바꿀까요?'}</h4><div className="row wrap">{(Object.keys(RULE_NAMES) as RuleKind[]).map((k) => <button type="button" key={k} className="chip" onClick={() => setRules([...rules, newRule(k)])}><Plus size={13} />{RULE_NAMES[k]}</button>)}</div></section>
-    </>} foot={<>{bad.length > 0 && <p className="bad small">{num(bad.length)}개에 문제가 있어요: {bad[0].problem}</p>}<Button kind="primary" wide busy={busy} disabled={!changed.length || !!bad.length} onClick={() => void go()}>{changed.length ? `${num(changed.length)}개 이름 바꾸기` : '바뀔 이름이 없어요'}</Button>{undoable > 0 && <Button wide kind="ghost" icon={History} onClick={() => void api.files.undoList().then(setPast)}>지난 작업 되돌리기</Button>}</>}>
+    </>} foot={<>{risky && guarded.slow && <p className="bad small">{SLOW}</p>}{bad.length > 0 && <p className="bad small">{num(bad.length)}개에 문제가 있어요: {bad[0].problem}</p>}<Button kind="primary" wide busy={busy} disabled={!changed.length || !!bad.length || (risky && guarded.busy)} onClick={() => void go()}>{changed.length ? `${num(changed.length)}개 이름 바꾸기` : '바뀔 이름이 없어요'}</Button>{undoable > 0 && <Button wide kind="ghost" icon={History} onClick={() => void api.files.undoList().then(setPast)}>지난 작업 되돌리기</Button>}</>}>
       {!files.length ? <Drop onPaths={(p) => void add(p)} title="이름을 바꿀 파일을 놓으세요" hint="누르면 고를 수 있어요. 폴더를 놓으면 그 안의 파일을 담아요" />
         : <><div className="row between"><div className="row"><Button small icon={FilePlus2} onClick={() => void attempt(async () => { const p = await api.files.pick({ multi: true }); if (p.length) await add(p) })}>더 담기</Button><Select value={sort} aria-label="차례" onChange={setSort} options={[{ value: 'name', label: '이름순' }, { value: 'date', label: '날짜순' }, { value: 'added', label: '담은 순서' }]} /></div><div className="row"><span className="muted small tnum">{num(files.length)}개</span><Button small kind="ghost" onClick={() => setFiles([])}>비우기</Button></div></div>
           <div className="list fill" onDragOver={(e) => e.preventDefault()}><table className="rename"><thead><tr><th>지금 이름</th><th>새 이름</th><th /></tr></thead><tbody>{plan.slice(0, 1500).map((p) => <tr key={p.path} className={cx(p.changed && 'chg')}><td className="clip" title={`${dirName(p.path)}\n${p.from}`}>{p.from}</td><td className="clip" title={p.to}>{p.to}{p.problem && p.changed && <span className="tag no">{p.problem}</span>}</td><td className="r"><IconBtn icon={X} size={14} label="목록에서 빼기" onClick={() => setFiles((l) => l.filter((x) => x.path !== p.path))} /></td></tr>)}</tbody></table>{plan.length > 1500 && <p className="pad muted small">미리보기는 1,500개까지 보여요. 바꾸기는 {num(plan.length)}개 모두에 적용돼요.</p>}</div></>}

@@ -98,7 +98,7 @@ function Calendar({ today }: { today: Ymd }) {
       </Panel>
       <div className="stack">
         <Panel title={kor(sel)}><dl className="facts"><dt>음력</dt><dd>{lun.year}년 {lun.leap && '윤'}{lun.month}월 {lun.day}일</dd><dt>오늘부터</dt><dd>{ddayLabel(sel, today)}</dd><dt>쉬는 날</dt><dd>{holidayName(sel) ?? (isWorkday(sel) ? '아니요' : '주말')}</dd></dl></Panel>
-        <Panel title="음력 → 양력"><div className="stack tight"><div className="row"><Num aria-label="음력 년" value={l.year} min={1900} max={2100} unit="년" onChange={(year) => setL({ ...l, year })} /><Num aria-label="음력 월" value={l.month} min={1} max={12} unit="월" onChange={(month) => setL({ ...l, month })} /><Num aria-label="음력 일" value={l.day} min={1} max={30} unit="일" onChange={(day) => setL({ ...l, day })} /></div><Tick on={l.leap} onChange={(leap) => setL({ ...l, leap })} label="윤달" /><strong>{conv ? kor(conv) : '그런 날짜가 없어요'}</strong></div></Panel>
+        <Panel title="음력 → 양력"><div className="stack tight"><div className="row"><Num plain aria-label="음력 년" value={l.year} min={1900} max={2100} unit="년" onChange={(year) => setL({ ...l, year })} /><Num aria-label="음력 월" value={l.month} min={1} max={12} unit="월" onChange={(month) => setL({ ...l, month })} /><Num aria-label="음력 일" value={l.day} min={1} max={30} unit="일" onChange={(day) => setL({ ...l, day })} /></div><Tick on={l.leap} onChange={(leap) => setL({ ...l, leap })} label="윤달" /><strong>{conv ? kor(conv) : '그런 날짜가 없어요'}</strong></div></Panel>
       </div>
     </div>
   )

@@ -11,7 +11,7 @@ export const searchTools = (q: string) =>
 
 function Row({ t, on }: { t: ToolMeta; on?: boolean }) {
   const fav = useApp((s) => s.settings!.favorites.includes(t.id))
-  return <li className={cx('toolrow', on && 'on')}><button type="button" onClick={() => openTool(t.id)}><span className="badge"><ToolIcon name={t.icon} size={20} /></span><strong>{t.name}</strong><span className="d">{t.desc}</span></button><IconBtn icon={Star} size={15} label={fav ? '즐겨찾기에서 빼기' : '즐겨찾기에 넣기'} on={fav} onClick={() => toggleFavorite(t.id)} /></li>
+  return <li data-id={t.id} className={cx('toolrow', on && 'on')}><button type="button" onClick={() => openTool(t.id)}><span className="badge"><ToolIcon name={t.icon} size={20} /></span><strong>{t.name}</strong><span className="d">{t.desc}</span></button><IconBtn icon={Star} size={15} label={fav ? '즐겨찾기에서 빼기' : '즐겨찾기에 넣기'} on={fav} onClick={() => toggleFavorite(t.id)} /></li>
 }
 export function Home() {
   const q = useApp((s) => s.homeQuery)

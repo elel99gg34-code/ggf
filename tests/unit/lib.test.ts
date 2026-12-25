@@ -7,7 +7,10 @@ import { CLEAN, diffSeq, fillSnippet, splitWords, textStats } from '@shared/lib/
 import { PAY_RATES, deposit, hourlyPay, loan, savings, severance, takeHome, vat, withholding } from '@shared/lib/finance'
 import { newRule, planRename, type RenameRule } from '@shared/lib/rename'
 import { describeCron, nextRuns, parseCron } from '@shared/lib/cron'
-import { csvToJson, jsonToCsv, jsonToTs, looseJson, parseCsv } from '@shared/lib/data'
+import { csvToJson, jsonErrorAt, jsonToCsv, jsonToTs, looseJson, parseCsv } from '@shared/lib/data'
+import { parseColor, toHex, toHsl, toOklch } from '@shared/lib/color'
+import { TOOLS } from '@shared/tools'
+import { readdirSync } from 'node:fs'
 import { makeLadder, makeTeams, password, strength, walkLadder } from '@shared/lib/random'
 import { bytes, clock, safeName, stem } from '@shared/lib/format'
 
@@ -253,5 +256,33 @@ describe('무작위', () => {
     expect(clock(65_400, true)).toBe('01:05.4')
     expect(safeName('a/b:c?.txt ')).toBe('a_b_c_.txt')
     expect(stem('C:\\x\\.gitignore')).toBe('.gitignore')
+  })
+})
+
+describe('JSON 오류 자리', () => {
+  it('멀쩡한 것은 모두 통과시킨다', () => {
+    for (const v of ['1', ' "a\\n\\u00e9" ', '[]', '{}', '[1,-2.5e+3,true,null,[{"a":{}}]]', '{"a":[1,2],"b":{"c":"}"}}\n']) { expect(() => JSON.parse(v)).not.toThrow(); expect(jsonErrorAt(v), v).toBe(-1) }
+  })
+  it('엔진이 못 읽는 것은 모두 잡고 자리를 짚는다', () => {
+    const bad: [string, number][] = [['{"a": }', 6], ['[1,]', 3], ['[1 2]', 3], ['{"a" 1}', 5], ['{,}', 1], ['[1}', 2], ['{"a":1,}', 7], ['[1', 2], ['', 0], ['01', 0], ['{"a":1} x', 8], ["{'a':1}", 1], ['[tru]', 1]]
+    for (const [t, at] of bad) { expect(() => JSON.parse(t), t).toThrow(); expect(jsonErrorAt(t), t).toBe(at) }
+  })
+})
+describe('색', () => {
+  it('여러 표기를 읽는다', () => {
+    expect(parseColor('#0F0')).toEqual([0, 255, 0]); expect(parseColor('rgb(12, 34, 56)')).toEqual([12, 34, 56]); expect(parseColor('hsl(210 100% 50%)')).toEqual([0, 128, 255])
+    expect(parseColor('300,0,0')).toBeNull(); expect(parseColor('초록')).toBeNull()
+  })
+  it('표기를 바꾼다', () => {
+    expect(toHex([255, 136, 0])).toBe('#FF8800')
+    const [h, s, l] = toHsl([255, 136, 0]); expect(Math.round(h)).toBe(32); expect(s).toBeCloseTo(1); expect(l).toBeCloseTo(0.5)
+    const [L, C, H] = toOklch([255, 0, 0]); expect(L).toBeCloseTo(0.628, 2); expect(C).toBeCloseTo(0.2577, 2); expect(H).toBeCloseTo(29.23, 0)
+  })
+})
+describe('도구 목록', () => {
+  it('도구마다 화면이 하나씩 있다', () => {
+    const views = readdirSync('src/renderer/src/tools/views').map((f) => f.replace('.tsx', '')).sort()
+    expect(TOOLS.map((t) => t.id).sort()).toEqual(views)
+    expect(new Set(TOOLS.map((t) => t.name)).size).toBe(TOOLS.length)
   })
 })

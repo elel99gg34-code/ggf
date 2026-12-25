@@ -42,20 +42,21 @@ export const Area = ({ className, mono, ...p }: ComponentProps<'textarea'> & { m
 
 const comma = (n: number) => (Number.isFinite(n) ? n.toLocaleString('ko-KR', { maximumFractionDigits: 6 }) : '')
 /** 쉼표가 저절로 붙는 숫자 칸. 위아래 화살표로 한 칸씩 바꾼다. */
-export function Num({ value, onChange, min = -Infinity, max = Infinity, step = 1, unit, className, buttons, ...rest }: { value: number; onChange: (n: number) => void; min?: number; max?: number; step?: number; unit?: string; buttons?: boolean; className?: string } & Omit<ComponentProps<'input'>, 'value' | 'onChange' | 'min' | 'max' | 'step'>) {
+export function Num({ value, onChange, min = -Infinity, max = Infinity, step = 1, unit, className, buttons, plain, ...rest }: { plain?: boolean; value: number; onChange: (n: number) => void; min?: number; max?: number; step?: number; unit?: string; buttons?: boolean; className?: string } & Omit<ComponentProps<'input'>, 'value' | 'onChange' | 'min' | 'max' | 'step'>) {
   const [draft, set] = useState<string | null>(null)
   const clamp = (n: number) => Math.min(max, Math.max(min, n))
+  const show = plain ? String : comma // 연도에는 쉼표를 찍지 않는다
   const nudge = (d: number) => { onChange(clamp(Number((value + d).toFixed(6)))); set(null) }
   return (
     <span className={cx('num', className)}>
       {buttons && <button type="button" tabIndex={-1} aria-label="줄이기" onClick={() => nudge(-step)}><Minus size={14} /></button>}
       <input
-        inputMode="decimal" value={draft ?? comma(value)} spellCheck={false} {...rest}
+        inputMode="decimal" value={draft ?? show(value)} spellCheck={false} {...rest}
         onFocus={(e) => e.target.select()}
         onChange={(e) => {
           const raw = e.target.value.replace(/[^\d.,-]/g, '')
           const n = Number(raw.replace(/,/g, ''))
-          set(/[.]\d*0*$|^-?$/.test(raw) ? raw : raw === '' ? '' : comma(n))
+          set(/[.]\d*0*$|^-?$/.test(raw) ? raw : raw === '' ? '' : show(n))
           if (raw !== '' && Number.isFinite(n)) onChange(clamp(n))
           else if (raw === '') onChange(clamp(0))
         }}
@@ -135,7 +136,7 @@ export function Done({ title, path, children, onClose }: { title: ReactNode; pat
 // ── 대화 상자 ─────────────────────────────────────────────────
 export function Dialog({ open, onClose, title, children, foot, width = 440 }: { open: boolean; onClose: () => void; title: string; children: ReactNode; foot?: ReactNode; width?: number }) {
   const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => { const d = ref.current; if (!d) return; if (open && !d.open) d.showModal(); if (!open && d.open) d.close() }, [open])
+  useEffect(() => { const d = ref.current; if (!d) return; if (open && !d.open) { d.showModal(); d.querySelector<HTMLElement>(".dialog-body :is(input:not([type='checkbox'], [type='radio']), textarea, select), footer .btn:last-child:not(:disabled)")?.focus() } if (!open && d.open) d.close() }, [open])
   if (!open) return null
   return <dialog ref={ref} className="dialog" style={{ width }} onCancel={(e) => { e.preventDefault(); onClose() }} onMouseDown={(e) => { if (e.target === ref.current) onClose() }}><div className="dialog-in"><header><h2>{title}</h2><IconBtn icon={X} label="닫기" onClick={onClose} /></header><div className="dialog-body">{children}</div>{foot && <footer>{foot}</footer>}</div></dialog>
 }

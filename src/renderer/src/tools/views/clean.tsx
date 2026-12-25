@@ -1,9 +1,10 @@
 import { Redo2, Undo2 } from 'lucide-react'
-import { useMemo, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { num } from '@shared/lib/format'
 import { CLEAN, type CleanStep } from '@shared/lib/text'
 import { Area, Bench, Button, CopyBtn, IconBtn, Input, Panel, Tick } from '../../kit'
 import { api } from '../../lib/bridge'
+import { SLOW, useGuarded } from '../../lib/guard'
 import { usePayload } from '../../lib/hooks'
 import { attempt, toast } from '../../lib/store'
 
@@ -27,8 +28,8 @@ export default function Clean() {
   const back = () => { const p = past.at(-1); if (p === undefined) return; setAhead((a) => [...a, text]); setPast((l) => l.slice(0, -1)); setText(p) }
   const fwd = () => { const p = ahead.at(-1); if (p === undefined) return; setPast((a) => [...a, text]); setAhead((l) => l.slice(0, -1)); setText(p) }
   usePayload((p) => { if (p.text) commit(p.text); else if (p.paths?.[0]) void attempt(api.files.readText(p.paths[0])).then((t) => t && commit(t.replace(/\r\n?/g, '\n'))) })
-  const re = useMemo(() => { if (!find) return null; try { return new RegExp(regex ? find : find.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gmu') } catch { return null } }, [find, regex])
-  const hits = re ? (text.match(re)?.length ?? 0) : 0
+  const g = useGuarded('regex', find ? { src: regex ? find : find.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), flags: 'gmu', text, to: regex ? to : to.replace(/\$/g, '$$$$') } : null, [find, regex, text, to])
+  const hits = find ? (g.value?.count ?? 0) : 0
   const lines = text ? text.split('\n').length : 0
   return (
     <Bench side={<>{GROUPS.map(([name, steps]) => <section key={name} className="steps"><h4>{name}</h4>{steps.map((s) => <button type="button" key={s} disabled={!text} onClick={() => commit(CLEAN[s].run(text), CLEAN[s].name)}><b>{CLEAN[s].name}</b><small>{CLEAN[s].hint}</small></button>)}</section>)}</>}>
@@ -37,7 +38,8 @@ export default function Clean() {
           onKeyDown={(e) => { if (e.ctrlKey && e.code === 'KeyZ' && !e.shiftKey && !typing.current && past.length) { e.preventDefault(); back() } }}
           onChange={(e) => { if (!typing.current) { setPast((p) => [...p, text].slice(-100)); setAhead([]); typing.current = true } setText(e.target.value) }} />
       </Panel>
-      <div className="row findbar"><Input value={find} onChange={(e) => setFind(e.target.value)} placeholder="찾을 말" aria-label="찾을 말" /><Input value={to} onChange={(e) => setTo(e.target.value)} placeholder="바꿀 말" aria-label="바꿀 말" /><Tick on={regex} onChange={setRegex} label="정규식" /><Button disabled={!hits} onClick={() => { commit(regex ? text.replace(re!, to) : text.replace(re!, () => to)); toast(`${num(hits)}곳을 바꿨어요`) }}>{find && re ? `${num(hits)}곳 바꾸기` : '모두 바꾸기'}</Button></div>
+      <div className="row findbar"><Input value={find} onChange={(e) => setFind(e.target.value)} placeholder="찾을 말" aria-label="찾을 말" /><Input value={to} onChange={(e) => setTo(e.target.value)} placeholder="바꿀 말" aria-label="바꿀 말" /><Tick on={regex} onChange={setRegex} label="정규식" /><Button disabled={!hits || g.busy} onClick={() => { commit(g.value!.replaced); toast(`${num(hits)}곳을 바꿨어요`) }}>{find && !g.error ? `${num(hits)}곳 바꾸기` : '모두 바꾸기'}</Button></div>
+      {g.slow && find && <p className="note warn">{SLOW}</p>}
     </Bench>
   )
 }

@@ -4,7 +4,7 @@ import { lstat, mkdir, open, readdir, rename, rm, stat, utimes, type FileHandle 
 import { basename, dirname, extname, join, relative, resolve, sep } from 'node:path'
 import { once } from 'node:events'
 import { pipeline } from 'node:stream/promises'
-import { Transform } from 'node:stream'
+import { Readable, Transform } from 'node:stream'
 import { parentPort, workerData } from 'node:worker_threads'
 import { crc32, createDeflateRaw, createInflateRaw } from 'node:zlib'
 import type { DiskNode, DiskReport, DupGroup, JobProgress, ZipEntry } from '@shared/types'
@@ -25,13 +25,14 @@ const freeName = async (path: string) => {
   }
 }
 
-async function* walk(root: string, skipDirs: Set<string>, onSkip?: () => void): AsyncGenerator<{ path: string; st: Stats }> {
+async function* walk(root: string, skipDirs: Set<string>, onSkip?: () => void, onEmpty?: (dir: string) => void): AsyncGenerator<{ path: string; st: Stats }> {
   const stack = [root]
   while (stack.length) {
     check()
     const dir = stack.pop()!
     let items: Dirent[]
     try { items = await readdir(dir, { withFileTypes: true }) } catch { onSkip?.(); continue }
+    if (!items.length) onEmpty?.(dir)
     const files: string[] = []
     for (const it of items) {
       if (it.isSymbolicLink()) continue
@@ -429,15 +430,20 @@ async function unzip({ path, outDir, encoding }: { path: string; outDir: string;
 const STORED = new Set('jpg jpeg png gif webp heic avif mp4 mov mkv webm mp3 m4a aac ogg flac zip 7z rar gz docx xlsx pptx hwpx pdf'.split(' '))
 async function zip({ paths, out }: { paths: string[]; out: string }) {
   const files: { path: string; name: string; st: Stats }[] = []
+  const inside = (root: string, p: string) => relative(dirname(root), p).split(sep).join('/')
   for (const p of paths) {
     const st = await stat(p)
-    if (st.isDirectory()) for await (const f of walk(p, new Set())) files.push({ path: f.path, name: relative(dirname(p), f.path).split(sep).join('/'), st: f.st })
+    if (st.isDirectory()) {
+      const empty: string[] = []
+      for await (const f of walk(p, new Set(), undefined, (d) => empty.push(d))) files.push({ path: f.path, name: inside(p, f.path), st: f.st })
+      for (const d of empty) files.push({ path: d, name: `${inside(p, d)}/`, st: await stat(d) })
+    }
     else files.push({ path: p, name: basename(p), st })
   }
   const target = await freeName(out)
   const list = files.filter((f) => resolve(f.path) !== resolve(target))
   if (!list.length) throw userError('묶을 파일이 없어요')
-  const total = list.reduce((n, f) => n + f.st.size, 0) || 1
+  const total = list.reduce((n, f) => n + (f.st.isDirectory() ? 0 : f.st.size), 0) || 1
   if (total > 3.9 * 1024 ** 3 || list.length > 65000) throw userError('한 번에 3.9GB, 65,000개까지 묶을 수 있어요')
   const names = new Map<string, number>()
   const tmp = `${target}.part`
@@ -457,7 +463,8 @@ async function zip({ paths, out }: { paths: string[]; out: string }) {
       const d = f.st.mtime
       const time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1)
       const date = (Math.max(0, d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate()
-      const method = STORED.has(extname(name).slice(1).toLowerCase()) ? 0 : 8
+      const isDir = f.st.isDirectory()
+      const method = isDir || STORED.has(extname(name).slice(1).toLowerCase()) ? 0 : 8
       const offset = at
       const local = Buffer.alloc(30)
       local.writeUInt32LE(0x04034b50, 0)
@@ -480,7 +487,7 @@ async function zip({ paths, out }: { paths: string[]; out: string }) {
           cb(cancelled ? Object.assign(new Error('멈췄어요'), { name: 'AbortError' }) : null, c)
         },
       })
-      const src = createReadStream(f.path, { highWaterMark: 1 << 18 })
+      const src = isDir ? Readable.from([]) : createReadStream(f.path, { highWaterMark: 1 << 18 })
       const consume = async (it: AsyncIterable<Buffer>) => { for await (const c of it) await put(c) }
       await (method ? pipeline(src, count, createDeflateRaw({ level: 6 }), consume) : pipeline(src, count, consume))
       const packed = at - start
@@ -502,6 +509,7 @@ async function zip({ paths, out }: { paths: string[]; out: string }) {
       c.writeUInt32LE(packed, 20)
       c.writeUInt32LE(real, 24)
       c.writeUInt16LE(nameBuf.length, 28)
+      if (isDir) c.writeUInt32LE(0x10, 38)
       c.writeUInt32LE(offset, 42)
       central.push(Buffer.concat([c, nameBuf]))
     }

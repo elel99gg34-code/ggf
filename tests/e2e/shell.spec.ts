@@ -1,0 +1,56 @@
+import { expect, test } from '@playwright/test'
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { call, launch, open, pickFiles, saveTo, seg, shot, skipWelcome, type Run } from './app'
+
+const data = mkdtempSync(join(tmpdir(), 'ttuk-shell-'))
+test.afterAll(() => rmSync(data, { recursive: true, force: true, maxRetries: 5 }))
+let r: Run
+test.afterEach(async () => { const e = r?.errors ?? []; await r?.close(); expect(e).toEqual([]) })
+
+test('처음 켜면 인사하고, 찾기로 도구를 열고, 설정이 남는다', async () => {
+  r = await launch({ data })
+  await expect(r.page.getByText('뚝딱을 설치했어요')).toBeVisible()
+  await shot(r, 'h-welcome')
+  await skipWelcome(r)
+  await expect(r.page.locator('dialog[open]')).toHaveCount(0)
+  await shot(r, 'h-home')
+  await r.page.keyboard.press('Control+k')
+  await r.page.keyboard.type('사다리')
+  await shot(r, 'h-find')
+  await r.page.keyboard.press('Enter')
+  const v = r.page.locator('[data-tool="draw"]')
+  await expect(v).toBeVisible()
+  await v.getByRole('button', { name: '즐겨찾기에 넣기' }).click()
+  await v.getByLabel('참가자 넣기').fill('하준'); await r.page.keyboard.press('Enter')
+  await r.page.locator('.side-foot').getByRole('button', { name: '설정' }).click()
+  const s = r.page.locator('main')
+  await s.locator('.seg label').filter({ hasText: '어둡게' }).click()
+  await expect(r.page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await shot(r, 'h-settings-dark')
+  await s.getByRole('button', { name: '오픈소스 고지' }).click()
+  await expect(r.page.locator('dialog[open] pre')).toContainText('electron')
+  await r.page.keyboard.press('Escape')
+  await call(r, 'note.create', '다음에도 남을 메모')
+  const file = join(data, '백업.json')
+  await saveTo(r, file)
+  await s.getByRole('button', { name: '백업 만들기' }).click()
+  await expect.poll(() => existsSync(file)).toBe(true)
+  expect(readFileSync(file, 'utf8')).toContain('다음에도 남을 메모')
+})
+test('다시 켜면 그대로이고, 백업을 불러온다', async () => {
+  r = await launch({ data })
+  await expect(r.page.locator('dialog[open]')).toHaveCount(0)
+  await expect(r.page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  expect(await call<{ body: string }[]>(r, 'note.list')).toMatchObject([{ body: '다음에도 남을 메모' }])
+  const v = await open(r, 'draw')
+  await expect(v.getByText('참가자 5')).toBeVisible()
+  await expect(v.getByRole('button', { name: '즐겨찾기에서 빼기' })).toBeVisible()
+  await call(r, 'note.remove', (await call<{ id: string }[]>(r, 'note.list'))[0].id)
+  await pickFiles(r, [join(data, '백업.json')])
+  await r.page.locator('.side-foot').getByRole('button', { name: '설정' }).click()
+  await r.page.getByRole('button', { name: '백업 불러오기' }).click()
+  await expect.poll(async () => (await call<unknown[]>(r, 'note.list')).length).toBe(1)
+  await seg(r.page.locator('main'), '밝게').catch(() => {})
+})

@@ -3,7 +3,7 @@
 .brand { display: flex; align-items: center; gap: 9px; height: 60px; padding: 4px 16px 0; font: 400 27px/1 var(--title); color: var(--accent); -webkit-app-region: drag; }
 .brand img { width: 27px; height: 27px; }
 .find { display: flex; align-items: center; gap: 8px; height: 36px; margin: 2px 12px 10px; padding: 0 8px 0 11px; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--surface); color: var(--ink-3); }
-.find:hover { border-color: var(--ink-3); } .find span { flex: 1; text-align: left; }
+.find:hover { border-color: var(--ink-3); } .find > span:first-of-type { flex: 1; text-align: left; }
 .nav { flex: 1; min-height: 0; overflow: auto; padding: 0 8px 12px; display: flex; flex-direction: column; }
 .nav h2 { display: flex; justify-content: space-between; padding: 14px 10px 5px; font-size: 12.5px; font-weight: 600; color: var(--ink-3); }
 .navitem { position: relative; display: flex; align-items: center; width: 100%; border-radius: 7px; }
@@ -46,11 +46,11 @@
 .catalog h2 { font-size: 15.5px; font-weight: 700; margin-bottom: 8px; padding-left: 10px; }
 .catalog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 2px 14px; }
 .toolrow { position: relative; display: flex; border-radius: 10px; }
-.toolrow > button:first-child { flex: 1; display: grid; grid-template-columns: 38px 1fr; column-gap: 12px; align-items: start; text-align: left; padding: 10px; border: 0; background: none; border-radius: 10px; min-width: 0; }
+.toolrow > button:first-child { flex: 1; display: grid; grid-template: auto 1fr / 38px 1fr; column-gap: 12px; align-items: start; text-align: left; padding: 10px; border: 0; background: none; border-radius: 10px; min-width: 0; }
 .toolrow .badge { grid-row: span 2; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 9px; background: var(--tint); color: var(--tint-ink); transition: background .12s, color .12s; }
-.toolrow strong { font-weight: 650; line-height: 1.4; padding-right: 22px; } .toolrow span.d { color: var(--ink-2); font-size: 13px; line-height: 1.42; }
+.toolrow strong { font-weight: 650; line-height: 1.4; padding-right: 22px; } .toolrow span.d { color: var(--ink-2); font-size: 13px; line-height: 1.42; text-wrap: pretty; }
 .toolrow:hover, .toolrow.on { background: var(--hover); } .toolrow:hover .badge, .toolrow.on .badge { background: var(--mat); color: var(--blade); }
-.toolrow .iconbtn { position: absolute; right: 6px; top: 7px; width: 26px; height: 26px; opacity: 0; } .toolrow:hover .iconbtn, .toolrow .iconbtn:focus-visible { opacity: 1; } .toolrow .iconbtn.on { background: none; color: var(--accent); opacity: 1; } .iconbtn.on svg.star { fill: currentColor; }
+.toolrow .iconbtn { position: absolute; right: 6px; top: 7px; width: 26px; height: 26px; opacity: 0; } .toolrow:hover .iconbtn, .toolrow .iconbtn:focus-visible { opacity: 1; } .toolrow .iconbtn.on { background: none; color: var(--accent); opacity: 1; } .iconbtn.on .lucide-star { fill: currentColor; }
 
 /* 파일을 끌어왔을 때 */
 .dropveil { position: fixed; inset: 0; z-index: 40; display: grid; place-content: center; justify-items: center; gap: 8px; color: var(--on-mat); background-color: color-mix(in oklab, var(--mat) 94%, transparent); background-image: linear-gradient(var(--mat-line) 1px, transparent 1px), linear-gradient(90deg, var(--mat-line) 1px, transparent 1px); background-size: 32px 32px; pointer-events: none; animation: fade .12s; }

@@ -9,7 +9,7 @@ export function Welcome({ info }: { info: AppInfo }) {
   const [clip, setClip] = useState(false)
   const done = (ok: boolean) => void attempt(patchSettings({ welcomed: true, ...(ok ? { launchAtLogin: login, clipboard: { ...s.clipboard, enabled: clip } } : {}) }))
   return (
-    <Dialog open onClose={() => done(false)} title="뚝딱을 설치했어요" width={480} foot={<Button kind="primary" onClick={() => done(true)}>시작하기</Button>}>
+    <Dialog open onClose={() => done(false)} title="뚝딱을 설치했어요" width={480} foot={<Button kind="primary" autoFocus onClick={() => done(true)}>시작하기</Button>}>
       <p>창을 닫아도 화면 오른쪽 아래 알림 영역에 남아서, 단축키로 바로 불러 쓸 수 있어요.</p>
       <ul className="stack tight"><li className="row between">실행기 열기 <Kbd keys={s.hotkeys.launcher} /></li><li className="row between">영역 캡처 <Kbd keys={s.hotkeys.capture} /></li><li className="row between">화면 글자 추출 <Kbd keys={s.hotkeys.ocr} /></li></ul>
       <Switch on={login} onChange={setLogin} label="윈도우를 켤 때 함께 시작" hint="창은 띄우지 않고 조용히 준비해요" disabled={info.platform !== 'win32'} />

@@ -82,12 +82,36 @@ export function jsonToTs(data: unknown, root = 'Root'): string {
   return (t === root ? '' : `export type ${root}${used.has(root) ? 'Data' : ''} = ${t}\n\n`) + out.join('\n\n')
 }
 
+/** 엄격한 JSON으로 읽다가 처음 막히는 자리. 멀쩡하면 -1. (엔진의 오류 글에는 자리가 없을 때가 있다) */
+export function jsonErrorAt(text: string): number {
+  const TOKEN = /\s*(?:([{}[\],:])|("(?:[^"\\\u0000-\u001f]|\\(?:["\\/bfnrt]|u[\da-fA-F]{4}))*")|(-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?(?![\w.])|(?:true|false|null)(?!\w)))/y
+  const stack: string[] = []
+  // v 값, V 값 또는 닫기, k 이름 또는 닫기, K 이름, c 쌍점, n 쉼표 또는 닫기, e 끝
+  let want = 'v'
+  for (let at = 0; ;) {
+    TOKEN.lastIndex = at
+    const m = TOKEN.exec(text)
+    const start = m ? at + m[0].search(/\S/) : at + /^\s*/.exec(text.slice(at))![0].length
+    if (!m) return start >= text.length && want === 'e' ? -1 : Math.min(start, text.length)
+    at = TOKEN.lastIndex
+    const [, sign, str, lit] = m
+    const after = () => (stack.length ? 'n' : 'e')
+    if ((want === 'v' || want === 'V') && (str || lit)) want = after()
+    else if ((want === 'v' || want === 'V') && (sign === '{' || sign === '[')) { stack.push(sign); want = sign === '{' ? 'k' : 'V' }
+    else if ((want === 'k' || want === 'K') && str) want = 'c'
+    else if (want === 'c' && sign === ':') want = 'v'
+    else if (want === 'n' && sign === ',') want = stack.at(-1) === '{' ? 'K' : 'v'
+    else if ((sign === '}' && 'kn'.includes(want) && stack.at(-1) === '{') || (sign === ']' && 'Vn'.includes(want) && stack.at(-1) === '[')) { stack.pop(); want = after() }
+    else return start
+  }
+}
 /** JSON 오류 위치를 줄·칸으로 */
 export function jsonError(text: string, e: Error) {
-  const m = /position (\d+)/.exec(e.message)
-  if (!m) return { message: /end of JSON/.test(e.message) ? '닫는 괄호나 따옴표가 빠졌어요' : e.message }
-  const before = text.slice(0, Number(m[1])).split('\n')
-  const ch = text[Number(m[1])]
+  const at = jsonErrorAt(text)
+  if (at < 0) return { message: e.message }
+  if (at >= text.length) return { message: '닫는 괄호나 따옴표가 빠졌어요' }
+  const before = text.slice(0, at).split('\n')
+  const ch = text[at]
   return { line: before.length, col: before.at(-1)!.length + 1, message: `${before.length}번째 줄 ${before.at(-1)!.length + 1}번째 칸${ch ? `의 '${ch}'` : ''} 근처가 잘못됐어요` }
 }
 /** 주석·끝 쉼표·작은따옴표를 봐주고 읽기 */

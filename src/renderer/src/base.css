@@ -26,9 +26,11 @@
   --shadow: 0 16px 40px rgb(0 0 0 / .5), 0 2px 8px rgb(0 0 0 / .3);
 }
 
+/* 어느 파일이 먼저 실리든 화면마다 정한 모양이 이기도록 기본 모양은 층 아래에 둔다 */
+@layer base {
 *, *::before, *::after { box-sizing: border-box; }
 html, body, #root { height: 100%; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 400 14px/1.5 var(--font); letter-spacing: -.003em; overflow: hidden; user-select: none; -webkit-font-smoothing: antialiased; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 14px/1.5 var(--font); letter-spacing: -.003em; word-break: keep-all; overflow-wrap: break-word; overflow: hidden; user-select: none; -webkit-font-smoothing: antialiased; }
 h1, h2, h3, h4, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
 button, input, textarea, select { font: inherit; letter-spacing: inherit; color: inherit; }
@@ -46,7 +48,7 @@ input, textarea, pre, code, output, .sel, td, .clip { user-select: text; }
 .mono { font-family: var(--mono); letter-spacing: 0; }
 .tnum { font-variant-numeric: tabular-nums; }
 .clip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.pre { white-space: pre-wrap; overflow-wrap: anywhere; word-break: normal; }
 .muted { color: var(--ink-2); }
 .small { font-size: 12.5px; }
 .bad { color: var(--bad); }
@@ -93,7 +95,7 @@ input, textarea, pre, code, output, .sel, td, .clip { user-select: text; }
 .input::placeholder, .num input::placeholder { color: var(--ink-3); opacity: .85; }
 .input:hover, .num:hover, .select select:hover { border-color: var(--ink-3); }
 .input:focus, .num:focus-within, .select select:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; border-color: var(--accent); }
-.area { height: auto; min-height: 90px; padding: 10px 12px; line-height: 1.65; resize: none; }
+.area { display: block; height: auto; min-height: 90px; padding: 10px 12px; line-height: 1.65; resize: none; }
 .area.mono { font-size: 13.5px; line-height: 1.6; }
 input[type='date'], input[type='time'], input[type='datetime-local'] { font-variant-numeric: tabular-nums; }
 .num { display: flex; align-items: center; height: 36px; background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r); min-width: 0; }
@@ -135,6 +137,7 @@ input[type='date'], input[type='time'], input[type='datetime-local'] { font-vari
 
 /* 틀 */
 .bench { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; height: 100%; min-height: 0; }
+.bench-main > .panel:not(.fill) { flex-shrink: 0; } .bench-main > .panel.fill { min-height: 200px; }
 .bench.solo { grid-template-columns: minmax(0, 1fr); }
 .bench-main { display: flex; flex-direction: column; gap: 14px; min-width: 0; min-height: 0; overflow: auto; padding: 2px; margin: -2px; }
 .bench-side { display: flex; flex-direction: column; min-height: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; }
@@ -147,7 +150,8 @@ input[type='date'], input[type='time'], input[type='datetime-local'] { font-vari
 .panel.flush > .panel-body { padding: 0; overflow: auto; }
 .panel.flush .area { border: 0; border-radius: 0 0 var(--r-lg) var(--r-lg); height: 100%; outline-offset: -2px; }
 .empty { display: grid; place-content: center; justify-items: center; gap: 6px; flex: 1; min-height: 160px; padding: 28px; text-align: center; color: var(--ink-2); }
-.empty svg { color: var(--ink-3); margin-bottom: 4px; }
+.empty > svg { color: var(--ink-3); margin-bottom: 4px; }
+.empty .btn { margin-top: 10px; }
 .empty strong { font-size: 15px; color: var(--ink); }
 .stat { display: flex; flex-direction: column; min-width: 0; }
 .stat span { font-size: 13px; color: var(--ink-2); }
@@ -216,3 +220,4 @@ tbody tr:hover { background: var(--sunk); }
 .toast > button:not(.iconbtn) { border: 0; background: rgb(127 127 127 / .3); height: 28px; padding: 0 10px; border-radius: 6px; font-weight: 700; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+}
