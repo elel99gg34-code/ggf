@@ -74,12 +74,12 @@ export default {
       // sauna / salt room box in the corner
       const sm = side ? 'jade' : 'wood'; b.wall(-20, 7.4, -15.4, 7.4, 0, W, .2, side ? 'white' : 'wood_r', [{ at: 3.3, w: 1.2, y: 0, h: 2.15, frame: 'oldwood' }], { surf: 'wood' }); b.wall(-15.4, 7.3, -15.4, 13, 0, W, .2, side ? 'white' : 'wood_r', [{ at: 3.9, w: 1.3, y: 0, h: 2.15, frame: 'oldwood' }, { at: 1.6, w: 1.0, y: 1.2, h: .8, frame: 'oldwood' }], { surf: 'wood' });
       b.box(-17.6, 0, 12.5, 4.2, .48, .8, sm, { bev: .015, surf: 'wood', skip: 'b' }); b.box(-19.4, 0, 9.9, .8, .48, 4.3, sm, { bev: .015, surf: 'wood', skip: 'b' }); b.quad([-19.84, .5, 12.8], [0, 0, -5.3], [0, 2.9, 0], sm); b.quad([-15.5, .5, 12.84], [-4.3, 0, 0], [0, 2.9, 0], sm);
-      b.box(-19.2, .0, 7.95, .8, .75, .7, 'brick', { surf: 'concrete', bev: .02 }); b.lamp('sphere', -17.8, 2.9, 10.2, [1, .52, .22], 16, { r: .08 }); b.rev(-17.8, 2.82, 10.2, [[.0, 0], [.07, .04], [.09, .1], [.05, .18]], 'bulb', { seg: 10 }); b.pipe([[-17.8, 3.0, 10.2], [-17.8, W, 10.2]], .012, 'black', { seg: 5 });
+      b.box(-19.2, .0, 7.95, .8, .75, .7, 'brick', { surf: 'concrete', bev: .02 }); b.lamp('sphere', -17.8, 2.9, 10.2, [1, .52, .22], 44, { r: .08 }); b.rev(-17.8, 2.82, 10.2, [[.0, 0], [.07, .04], [.09, .1], [.05, .18]], 'bulb', { seg: 10 }); b.pipe([[-17.8, 3.0, 10.2], [-17.8, W, 10.2]], .012, 'black', { seg: 5 });
       // wash basin counter with mirror
       b.box(-12.0, 0, -12.5, 1.8, .82, .7, 'white', { bev: .02, surf: 'tile', skip: 'nb' }); b.box(-12.0, 1.05, -12.84, 1.7, 1.0, .02, 'mirror', { col: false });
-      // fluorescent tubes (one is dead)
-      for (const [x, z, on] of [[-15.5, -10.4, 1], [-15.5, -2, 1], [-14.2, 8.8, side]]) { b.prop('tube_l', x, W - .03, z, .0); if (on) { b.box(x, W - .085, z, .16, .02, 1.18, 'tube', { col: false }); b.lamp('rect', x, W - .1, z, [.86, 1, .93], 30, { u: [.12, 0, 0], v: [0, 0, .6] }); } }
-      b.prop('tube_l', -4.8, by - .3, -11.4, Math.PI / 2); b.prop('tube_l', 2.6, by - .3, -11.4, Math.PI / 2); b.box(2.6, by - .37, -11.4, 1.18, .02, .16, 'tube', { col: false }); b.lamp('rect', 2.6, by - .38, -11.4, [.86, 1, .93], 12, { u: [.6, 0, 0], v: [0, 0, .12] });
+      // fluorescent tubes
+      for (const [x, z, on] of [[-15.5, -11.2, 1], [-15.5, -7, 1], [-15.5, -1.6, 1], [-15.5, 3.2, 1], [-13.2, 9.4, 1]]) { b.prop('tube_l', x, W - .03, z, .0); if (on) { b.box(x, W - .085, z, .16, .02, 1.18, 'tube', { col: false }); b.lamp('rect', x, W - .1, z, [.86, 1, .93], side ? 42 : 95, { u: [.12, 0, 0], v: [0, 0, .6] }); } }
+      b.prop('tube_l', -4.8, by - .3, -11.4, Math.PI / 2); b.prop('tube_l', 2.6, by - .3, -11.4, Math.PI / 2); b.box(2.6, by - .37, -11.4, 1.18, .02, .16, 'tube', { col: false }); b.lamp('rect', 2.6, by - .38, -11.4, [.86, 1, .93], 42, { u: [.6, 0, 0], v: [0, 0, .12] });
       // pipes
       b.pipe([[-10.8, 5.9, 12.7], [-10.8, 5.9, -12.8]], .07, 'rust'); b.pipe([[-10.75, 6.2, 12.7], [-10.75, 6.2, -12.8]], .045, 'green'); b.pipe([[-10.8, 5.9, 9.5], [-10.8, 3.9, 9.5]], .05, 'rust');
       // spawns
