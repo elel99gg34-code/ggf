@@ -1,13 +1,14 @@
 // 메인 프로세스: 창, 파일 저장, .ggf 파일 열기.  화면은 app:// 로만 읽고 인터넷은 전혀 쓰지 않는다.
-import { BrowserWindow, Menu, app, dialog, ipcMain, net, protocol, session, shell } from 'electron';
+import { BrowserWindow, Menu, app, dialog, ipcMain, net, protocol, screen, session, shell } from 'electron';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const WEB = path.join(__dirname, 'renderer'); const HOST = 'app://studio/'; const TITLE = 48;
+const WEB = path.join(__dirname, 'renderer'); const HOST = 'app://studio/'; const TITLE = 47; // 화면 위 막대(48px)의 아래 경계선은 가리지 않게
 const COLORS = { dark: { color: '#1b1b1d', symbolColor: '#f2f2f3' }, light: { color: '#ffffff', symbolColor: '#1c1c1f' } };
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, codeCache: true } }]);
-app.setName('GGF Studio'); if (process.platform === 'win32') app.setAppUserModelId('com.ggf.studio');
+app.commandLine.appendSwitch('enable-unsafe-swiftshader'); // 그래픽 카드를 못 쓰는 컴퓨터에서도 배경 제거가 되게 한다. 우리 화면만 띄우므로 위험하지 않다
+app.commandLine.appendSwitch('disable-component-update'); app.setName('GGF Studio'); if (process.platform === 'win32') app.setAppUserModelId('com.ggf.studio');
 
 let win = null; let ready = false; let closing = false; let waiting = null; // waiting: 화면이 준비되기 전에 열라고 한 파일
 const allowed = new Set(); // 저장 창에서 고르거나 직접 연 파일만 묻지 않고 다시 쓸 수 있다
@@ -19,15 +20,22 @@ async function openPath(file) {
   if (!file) return; if (!ready) { waiting = file; return; }
   try { const full = path.resolve(file); const data = await fs.readFile(full); allow(full); win.webContents.send('open-file', { name: path.basename(full), path: full, data }); } catch { dialog.showMessageBox(win, { type: 'warning', message: '파일을 열지 못했어요', detail: file, buttons: ['확인'] }); }
 }
-const lastBounds = async () => { try { return JSON.parse(await fs.readFile(path.join(app.getPath('userData'), 'window.json'), 'utf8')); } catch { return {}; } };
+/** 지난번 창 자리. 그때 쓰던 모니터가 지금 없으면 자리는 잊고 크기만 쓴다 */
+async function lastBounds() {
+  try {
+    const b = JSON.parse(await fs.readFile(path.join(app.getPath('userData'), 'window.json'), 'utf8')); const { workArea: a } = screen.getDisplayMatching(b);
+    const seen = b.x < a.x + a.width - 120 && b.x + b.width > a.x + 120 && b.y >= a.y - 8 && b.y < a.y + a.height - 60; return { width: b.width, height: b.height, max: b.max, ...(seen && { x: b.x, y: b.y }) };
+  } catch { return {}; }
+}
 
 async function createWindow() {
-  const saved = await lastBounds(); const mac = process.platform === 'darwin';
-  win = new BrowserWindow({ width: saved.width || 1440, height: saved.height || 900, x: saved.x, y: saved.y, minWidth: 1024, minHeight: 640, show: false, backgroundColor: COLORS.dark.color, title: 'GGF 스튜디오', titleBarStyle: 'hidden', ...(!mac && { titleBarOverlay: { ...COLORS.dark, height: TITLE } }), webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false, backgroundThrottling: false } });
+  const saved = await lastBounds(); const mac = process.platform === 'darwin'; const fit = screen.getPrimaryDisplay().workAreaSize; // 작은 노트북에서 창이 화면 밖으로 나가지 않게
+  win = new BrowserWindow({ width: Math.min(1440, fit.width), height: Math.min(900, fit.height), ...(saved.width && { width: saved.width, height: saved.height, x: saved.x, y: saved.y }), minWidth: Math.min(1024, fit.width), minHeight: Math.min(640, fit.height), show: false, backgroundColor: COLORS.dark.color, title: 'GGF 스튜디오', titleBarStyle: 'hidden', ...(!mac && { titleBarOverlay: { ...COLORS.dark, height: TITLE } }), webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false, backgroundThrottling: false } });
   if (saved.max) win.maximize(); win.once('ready-to-show', () => win.show());
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' }; }); win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith(HOST)) e.preventDefault(); });
   win.on('close', (e) => { if (closing) return; e.preventDefault(); if (!ready) { closing = true; win.close(); return; } win.webContents.send('closing'); });
-  win.on('closed', () => { win = null; ready = false; }); win.webContents.on('render-process-gone', () => { ready = false; closing = true; });
+  win.on('closed', () => { win = null; ready = false; }); 
+  win.webContents.on('render-process-gone', async (_e, { reason }) => { ready = false; if (closing || !win || reason === 'clean-exit') return; await dialog.showMessageBox(win, { type: 'warning', message: '화면에 문제가 생겨서 다시 열게요', detail: '작업은 자동으로 저장돼 있어요. 시작 화면의 최근 작업에서 이어서 하면 돼요.', buttons: ['다시 열기'] }); win?.reload(); });
   await win.loadURL(`${HOST}index.html${process.argv.includes('--test') ? '?test=1' : ''}`);
 }
 
@@ -62,6 +70,7 @@ else {
   app.on('window-all-closed', () => app.quit());
   app.whenReady().then(async () => {
     protocol.handle('app', (req) => { const file = path.normalize(path.join(WEB, decodeURIComponent(new URL(req.url).pathname))); if (!file.startsWith(WEB + path.sep)) return new Response('', { status: 404 }); return net.fetch(pathToFileURL(file).toString()); });
+    session.defaultSession.setSpellCheckerEnabled(false); if (process.platform !== 'darwin') { session.defaultSession.setSpellCheckerLanguages([]); session.defaultSession.setSpellCheckerDictionaryDownloadURL(`${HOST}none/`); } // 맞춤법 사전을 인터넷에서 받지 않게 한다
     session.defaultSession.setPermissionRequestHandler((_w, perm, done) => done(['clipboard-read', 'clipboard-sanitized-write', 'fullscreen', 'local-fonts'].includes(perm))); session.defaultSession.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] }, (_d, done) => done({ cancel: true }));
     try { JSON.parse(await fs.readFile(memory(), 'utf8')).forEach((f) => allowed.add(f)); } catch { /* 처음 켰다 */ }
     Menu.setApplicationMenu(null); wire(); waiting = projectIn(process.argv); await createWindow();

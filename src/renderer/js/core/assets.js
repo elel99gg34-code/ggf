@@ -78,6 +78,7 @@ function cleanSvg(text) {
   return { text: new XMLSerializer().serializeToString(svg), w, h };
 }
 
+// eslint-disable-next-line no-control-regex -- 파일 머리글은 글자가 아니라 바이트다
 const SIGNATURES = [[/^\x89PNG/, 'image/png'], [/^\xff\xd8\xff/, 'image/jpeg'], [/^GIF8/, 'image/gif'], [/^RIFF....WEBP/s, 'image/webp'], [/^BM/, 'image/bmp'], [/^....ftyp(avif|avis)/s, 'image/avif'], [/^....ftyp(heic|heix|hevc|mif1|msf1)/s, 'image/heic'], [/^\x00\x00\x01\x00/, 'image/x-icon']];
 async function sniff(blob) {
   const head = String.fromCharCode(...new Uint8Array(await blob.slice(0, 16).arrayBuffer()));

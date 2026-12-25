@@ -1,7 +1,7 @@
 // 속성창 시험: 요소 종류마다 모든 막대·스위치·고르기·색을 움직여 보고, 되돌리면 처음으로 돌아오는지 본다
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, test } from 'node:test';
-import { addPhoto, fresh, open, settle } from './kit.mjs';
+import { addPhoto, fresh, open } from './kit.mjs';
 
 let ui; let page;
 before(async () => { ui = await open(); page = ui.page; page.setDefaultTimeout(8000); await page.evaluate(() => {

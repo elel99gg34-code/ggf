@@ -1,5 +1,5 @@
 // 도구 시험 2: 그리기와 색
-import { assert, at, click, drag, last, near, page, pick, pixel, state, tool } from './tool-kit.mjs';
+import { assert, click, drag, last, near, page, pick, pixel, state, tool } from './tool-kit.mjs';
 
 // ── 그리기 ──
 const brush = (id, name, o, check) => tool(id, name, async () => {

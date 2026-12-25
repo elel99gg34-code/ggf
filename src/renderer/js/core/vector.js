@@ -44,7 +44,7 @@ function parse(body) {
       cap: a('stroke-linecap') ?? inh.cap, join: a('stroke-linejoin') ?? inh.join, rule: a('fill-rule') ?? inh.rule,
       op: inh.op * num(el, 'opacity', 1), m: mulM(inh.m, transformOf(el)),
     };
-    let d = null;
+    let d;
     switch (el.nodeName) {
       case 'svg': case 'g': for (const c of el.children) visit(c, st); return;
       case 'use': { const t = byId(a('href') || a('xlink:href') || ''); if (t) visit(t, { ...st, m: mulM(st.m, [1, 0, 0, 1, num(el, 'x'), num(el, 'y')]) }); return; }

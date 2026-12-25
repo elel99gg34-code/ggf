@@ -1,0 +1,29 @@
+# 윈도우 설치 파일 설정. npm run dist → release/GGF-Studio-Setup-(버전).exe
+appId: com.ggf.studio
+productName: GGF Studio
+copyright: Copyright © 2026 GGF
+artifactName: GGF-Studio-Setup-${version}.${ext}
+directories: { output: release, buildResources: build }
+files: ['dist/**', '!dist/**/*.map', '!dist/THIRD-PARTY-NOTICES.txt', package.json]
+extraFiles: [{ from: dist/THIRD-PARTY-NOTICES.txt, to: THIRD-PARTY-NOTICES.txt }]
+electronLanguages: [ko, en-US]
+compression: maximum
+publish: null
+win:
+  target: [{ target: nsis, arch: [x64] }]
+  icon: build/icon.ico
+fileAssociations:
+  - { ext: ggf, name: GGF.Project, description: GGF 스튜디오 작업 파일, icon: build/icon.ico }
+nsis:
+  oneClick: false # 설치 폴더를 고를 수 있는 보통의 설치 창
+  perMachine: false # 관리자 권한 없이 설치된다
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  shortcutName: GGF 스튜디오
+  uninstallDisplayName: GGF 스튜디오
+  deleteAppDataOnUninstall: false # 지웠다 다시 깔아도 하던 작업이 남는다
+  installerLanguages: [ko_KR]
+  language: '1042'
+  installerSidebar: build/sidebar.bmp
+  uninstallerSidebar: build/sidebar.bmp

@@ -72,7 +72,7 @@ export function shortcuts() {
   const mouse = [['끌면서 복제', 'Alt'], ['가로·세로로만 옮기기', 'Shift'], ['자동 맞춤 잠깐 끄기', 'Ctrl'], ['비율 없이 크기 바꾸기', 'Shift'], ['가운데를 두고 크기 바꾸기', 'Alt'], ['화면 옮기기', 'Space'], ['확대·축소', 'Ctrl+휠'], ['1px씩 옮기기', '방향키'], ['10px씩 옮기기', 'Shift+방향키'], ['붓 크기 바꾸기', '[ ]']];
   return dialog({ title: '단축키', wide: true, body: h('div.key-grid', h('section', h('h3', '도구'), tools.map((t) => line(t.name, t.key))), h('section', h('h3', '마우스와 함께'), mouse.map(([a, b]) => line(a, b))), groups.map(([g, list]) => h('section', h('h3', g), list.map((c) => line(c.label, c.key))))) });
 }
-export function about(app) { return dialog({ title: '프로그램 정보', body: h('div.about', logo(56), h('h3', 'GGF 스튜디오'), h('p', `버전 ${app.platform.version}`), h('p.note', '모든 작업은 이 컴퓨터 안에서만 처리되고 인터넷으로 보내지 않아요.'), h('p.note', '글꼴은 SIL Open Font License, 스티커는 Microsoft Fluent Emoji(MIT), 아이콘은 Lucide(ISC), 배경 제거는 Google MediaPipe(Apache-2.0)를 써요. 자세한 내용은 설치 폴더의 THIRD-PARTY-NOTICES.txt에 있어요.')), actions: [{ label: '확인', value: true, main: true }] }); }
+export function about(app) { return dialog({ title: '프로그램 정보', body: h('div.about', logo(56), h('h3', 'GGF 스튜디오'), h('p', `버전 ${app.platform.version}`), h('p.note', '모든 작업은 이 컴퓨터 안에서만 처리되고 인터넷으로 보내지 않아요.'), h('p.note', '글꼴은 SIL Open Font License와 Apache-2.0, 스티커는 Microsoft Fluent Emoji(MIT), 아이콘은 Lucide(ISC), 배경 제거는 Google MediaPipe(Apache-2.0)를 써요. 자세한 내용은 설치 폴더의 THIRD-PARTY-NOTICES.txt에 있어요.')), actions: [{ label: '확인', value: true, main: true }] }); }
 
 // ── 미리보기(발표) ───────────────────────────────────────────────────────────
 export async function present(app) {

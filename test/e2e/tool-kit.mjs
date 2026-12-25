@@ -4,7 +4,7 @@ import { after, before, test } from 'node:test';
 import { addPhoto, at, click, drag, fresh, nodes, open, pixel, settle } from './kit.mjs';
 
 export { addPhoto, assert, at, click, drag, fresh, nodes, pixel, settle, test };
-export let page; export let ui; // eslint-disable-line import/no-mutable-exports
+export let page; export let ui;
 before(async () => { ui = await open(); page = ui.page; page.setDefaultTimeout(8000); });
 after(async () => { await ui?.close(); });
 

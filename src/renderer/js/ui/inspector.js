@@ -7,6 +7,7 @@ import { CAPS, DASHES, LINE_KINDS } from '../core/lines.js';
 import { FRAMES } from '../core/frames.js';
 import { PARAM_INFO, SHAPES } from '../core/shapes.js';
 import { isNone, mainColor } from '../core/fill.js';
+import { luminance } from '../core/color.js';
 import { fontInfo } from '../core/fonts.js';
 import { TYPE_NAME, make, nodeLabel, scaleNode, walk } from '../core/doc.js';
 import { applySpan } from '../core/text.js';
@@ -14,6 +15,7 @@ import { vectorColors } from '../core/vector.js';
 import { nodeBounds, unionBounds } from '../core/geometry.js';
 import { getAsset, load } from '../core/assets.js';
 import { countColors, recolor } from '../core/recolor.js';
+import { parseTable, readText } from '../io/csv.js';
 import { debounce, makeCanvas } from '../core/util.js';
 import { removeBackground } from '../editor/tools/photo.js';
 import { PHOTO_SHAPES } from '../data/elements.js';
@@ -113,9 +115,9 @@ export function createInspector(app) {
     ], { id: 'text' });
   };
   const textEffects = () => {
-    const n = sel()[0]; const colors = countColors(n.fx).filter((c) => c.length > 1); const now = () => { const fx = JSON.stringify(sel()[0]?.fx || null); return QUICK_FX.find(([, , f]) => JSON.stringify(f) === fx)?.[0]; };
+    const n = sel()[0]; const ink = mainColor(n.fill, '#1c1c1f'); const pale = luminance(ink) > 0.5; const colors = countColors(n.fx).filter((c) => c.length > 1); const now = () => { const fx = JSON.stringify(sel()[0]?.fx || null); return QUICK_FX.find(([, , f]) => JSON.stringify(f) === fx)?.[0]; };
     return section('글자 효과', [
-      tiles(QUICK_FX, now, (id) => nodeThumb(make.text('가나', { font: n.font, weight: n.weight, size: 60, fill: mainColor(n.fill, '#1c1c1f') === '#ffffff' ? '#ff5a3c' : mainColor(n.fill, '#1c1c1f'), fx: QUICK_FX.find(([k]) => k === id)[2] }), 52, 40, { pad: 5, max: 0.3 }), (id) => patch({ fx: structuredClone(QUICK_FX.find(([k]) => k === id)[2]) }, '글자 효과'), 'four light'),
+      tiles(QUICK_FX, now, (id) => nodeThumb(make.text('가나', { font: n.font, weight: n.weight, size: 60, fill: ink, fx: QUICK_FX.find(([k]) => k === id)[2] }), 52, 40, { pad: 5, max: 0.3 }), (id) => patch({ fx: structuredClone(QUICK_FX.find(([k]) => k === id)[2]) }, '글자 효과'), pale ? 'four pale' : 'four light'),
       colors.length > 0 && [h('span.field-label', '효과 색'), palette(colors, (a, b) => patch((q) => ({ fx: recolor(q.fx, a, b) }), '효과 색', { merge: 'fxc' }))],
       btn('텍스트 디자인 100종 보기', () => app.openLeft('text'), { icon: 'type', wide: true }),
     ], { id: 'fx' });
@@ -232,7 +234,7 @@ export function createInspector(app) {
   /** 이 값이 달라지면 부품을 새로 만들어야 한다 */
   const structure = () => {
     const l = sel(); const u = app.unit; if (!l.length) return JSON.stringify([u, countColors(store.doc.pages.map((p) => [p.bg, p.nodes])), store.doc.width, store.doc.height, [...new Set(store.doc.pages.flatMap((p) => [...walk(p.nodes)].map((n) => n.font)))]]);
-    return JSON.stringify([u, l.map((n) => [n.type, !!n.shadow, !!n.stroke, n.kind, n.shape, n.frame, n.mask?.shape, !!n.bend, !!n.vertical, n.filter, n.asset, n.brush, n.ref, n.data?.length, isNone(n.head ?? 'none'), Object.keys(n.colors || {}).length > 0, n.fx && countColors(n.fx).length, n.type === 'group' && countColors(n)]), l.length > 1 && countColors(l)]);
+    return JSON.stringify([u, l.map((n) => [n.type, !!n.shadow, !!n.stroke, n.kind, n.shape, n.frame, n.mask?.shape, !!n.bend, !!n.vertical, n.filter, n.asset, n.brush, n.ref, n.data?.length, isNone(n.head ?? 'none'), Object.keys(n.colors || {}).length > 0, n.fx && countColors(n.fx).length, n.type === 'text' && mainColor(n.fill, ''), n.type === 'group' && countColors(n)]), l.length > 1 && countColors(l)]);
   };
   const build = () => {
     live = []; const l = sel(); const types = new Set(l.map((n) => n.type)); let kids;
@@ -252,11 +254,3 @@ export function createInspector(app) {
 
 /** ids 에 든 요소(와 그 자식)에만 fn 을 적용한다 */
 const replaceIn = (nodes, ids, fn) => nodes.map((n) => (ids.has(n.id) ? fn(n) : n.children ? { ...n, children: replaceIn(n.children, ids, fn) } : n));
-
-/** 엑셀이 만든 CSV 는 한글이 EUC-KR 로 들어 있을 때가 많다 */
-async function readText(file) { const b = await file.arrayBuffer(); try { return new TextDecoder('utf-8', { fatal: true }).decode(b); } catch { return new TextDecoder('euc-kr').decode(b); } }
-/** ‘이름, 숫자’ 두 칸짜리 표를 읽는다. 첫 줄이 제목이면 건너뛴다 */
-export function parseTable(text) {
-  const rows = text.replace(/^\ufeff/, '').split(/\r?\n/).filter((l) => l.trim()).map((l) => { const cells = []; let q = ''; let quoted = false; const sep = l.includes('\t') ? '\t' : ','; for (let i = 0; i < l.length; i++) { const c = l[i]; if (c === '"') { if (quoted && l[i + 1] === '"') { q += '"'; i++; } else quoted = !quoted; } else if (c === sep && !quoted) { cells.push(q); q = ''; } else q += c; } cells.push(q); return cells.map((c) => c.trim()); });
-  return rows.map(([label, value]) => ({ label: label || '', value: parseFloat(String(value ?? '').replace(/[,\s₩$%원]/g, '')) })).filter((d) => Number.isFinite(d.value)).slice(0, 40);
-}

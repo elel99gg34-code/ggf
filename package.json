@@ -10,10 +10,11 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "start": "npm run build && electron .",
-    "test": "node --test test/unit/*.test.mjs",
-    "test:e2e": "npm run build && node test/e2e/run.mjs",
-    "dist": "npm run build && electron-builder --win nsis --x64",
-    "lint": "eslint src scripts test"
+    "lint": "eslint src scripts test eslint.config.js",
+    "test": "node --import ./test/unit/setup.mjs --test test/unit/*.test.mjs",
+    "test:e2e": "npm run build && node --test --test-concurrency=4 test/e2e/*.test.mjs",
+    "test:desktop": "npm run build && node --test test/desktop/*.test.mjs",
+    "dist": "npm run build && electron-builder --win nsis --x64"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

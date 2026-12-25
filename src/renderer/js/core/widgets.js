@@ -125,7 +125,7 @@ export function paintChart(ctx, n) {
 const qrMemo = new Map();
 function qrModules(text) {
   if (!qrMemo.has(text)) {
-    let q = null;
+    let q;
     try { const m = QRCode.create(text || ' ', { errorCorrectionLevel: 'M' }).modules; q = { size: m.size, get: (r, c) => r >= 0 && c >= 0 && r < m.size && c < m.size && !!m.get(r, c) }; } catch { q = null; }
     if (qrMemo.size > 40) qrMemo.clear();
     qrMemo.set(text, q);

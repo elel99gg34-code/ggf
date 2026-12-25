@@ -10,7 +10,6 @@ const inner = (c, x, y, b, o = {}) => ({ k: 'in', c, x, y, b, ...o });
 const gloss = (o = {}) => ({ k: 'gloss', c: '#ffffff', h: 0.42, ...o });
 
 const GOLD = ['#fff6cf', '#f2cf63', '#b9801c', '#ffe9a0', '#a56a12'];
-const SILVER = ['#ffffff', '#c9d0d8', '#7d8794', '#f5f8fa', '#8a94a1'];
 const ROSE = ['#fff0ea', '#f3b9a6', '#b56a5b', '#ffdccf', '#9c5449'];
 const metal = (c) => lin(180, [0, c[0]], [0.3, c[1]], [0.52, c[2]], [0.62, c[3]], [1, c[4]]);
 

@@ -13,7 +13,6 @@ const box = (x, y, w, h, fill, r = 0, o = {}) => s('rect', x, y, w, h, fill, { p
 const e = (id, cx, cy, size, rot = 0, o = {}) => make.svg(`fe:${id}`, { x: cx - size / 2, y: cy - size / 2, w: size, h: size, rot, ...o });
 const i = (id, cx, cy, size, fill, sw = 2) => make.svg(`lu:${id}`, { x: cx - size / 2, y: cy - size / 2, w: size, h: size, fill, sw });
 const ph = (x, y, w, h, shape = 'rect', p = null, o = {}) => make.image(null, { x, y, w, h, mask: { shape, ...(p && { p }) }, ...o });
-const fr = (frame, x, y, w, h, o = {}) => make.image(null, { x, y, w, h, frame, ...o });
 const l = (x1, y1, x2, y2, c, w = 3, o = {}) => { const { dash, ...p } = o; return make.line(x1, y1, x2, y2, { stroke: { c, w, ...(dash && { dash }) }, ...p }); };
 const pg = (bg, nodes, o = {}) => ({ bg, nodes, ...o });
 const S = { x: 0, y: 14, b: 34, c: '#00000033' };

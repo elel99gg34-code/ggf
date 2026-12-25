@@ -1,0 +1,58 @@
+# 윈도우에서 설치 파일을 만들고, 진짜로 설치해서 시험한다. 결과는 이 실행의 첨부 파일(artifact)로만 남기고 공개 배포는 하지 않는다.
+name: GGF 스튜디오 설치 파일
+
+on:
+  push:
+    branches: [claude/gracious-bell-pnobqt]
+    paths: [src/**, scripts/**, build/**, assets/**, licenses/**, test/desktop/**, test/windows/**, package.json, package-lock.json, electron-builder.yml, .github/workflows/ggf-studio.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ggf-studio-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: 만들기
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: GGF-Studio-Setup
+          path: release/GGF-Studio-Setup-*.exe
+          compression-level: 0
+          if-no-files-found: error
+
+  try:
+    name: 윈도우에서 시험
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 25
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      GGF_SHOTS: ${{ github.workspace }}\shots
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: npm install --no-save --no-package-lock --ignore-scripts --prefix ${{ runner.temp }}/pw playwright
+      - uses: actions/download-artifact@v8
+        with: { name: GGF-Studio-Setup, path: setup }
+      - name: 화면을 넘기며 설치, 실행, 파일 열기, 제거
+        shell: pwsh
+        run: ./test/windows/check.ps1 -Setup (Get-Item setup/*.exe).FullName -Shots $env:GGF_SHOTS -Playwright (Join-Path $env:RUNNER_TEMP pw)
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: 화면 캡처, path: shots, if-no-files-found: ignore }

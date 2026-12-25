@@ -96,7 +96,7 @@ function blurred(src, r) {
   g.imageSmoothingQuality = 'high'; g.filter = `blur(${r * k}px)`; g.drawImage(src, 0, 0, c.width, c.height); return c;
 }
 /** 임시 캔버스를 대상에 1:1 로 얹는다 (local 이면 요소 좌표계로) */
-function blit(ctx, canvas, { pad, L, S, W, H }, local, { dx = 0, dy = 0, alpha = 1, blur = 0, mode, times = 1 } = {}) {
+function blit(ctx, canvas, { pad, S, W, H }, local, { dx = 0, dy = 0, alpha = 1, blur = 0, mode, times = 1 } = {}) {
   ctx.save();
   if (alpha !== 1) ctx.globalAlpha *= alpha;
   if (mode) ctx.globalCompositeOperation = mode;

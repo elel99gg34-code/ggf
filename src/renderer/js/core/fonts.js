@@ -1,5 +1,5 @@
 // 글꼴 목록·등록·지연 로드.  내장 글꼴 + 사용자가 올린 글꼴 + 내 PC 글꼴
-import manifest from '../data/fonts.json';
+import manifest from '../data/fonts.json' with { type: 'json' };
 import { bumpFonts } from './text.js';
 
 export const FONTS = [
