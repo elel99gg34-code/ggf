@@ -7,7 +7,6 @@ import { fillPatch } from './editor/tools/color.js';
 import { documentColors } from './editor/actions.js';
 import { make, newDoc, newPage } from './core/doc.js';
 import { canvasToBlob, debounce, makeCanvas, nextFrame } from './core/util.js';
-import { fillColors } from './core/fill.js';
 import { importBlob, load } from './core/assets.js';
 import { addUserFont, loadFont, loadFontsFor } from './core/fonts.js';
 import { setLibrary } from './core/vector.js';
@@ -30,7 +29,7 @@ export class App {
     this.stage = new Stage(this.host, this.store, this.prefs); this.text = new TextEditor(this.stage); this.cells = new CellEditor(this.stage); this.tools = {}; this.previousTool = 'select';
     for (const t of TOOLS) { const tool = t.make(this); tool.id = t.id; this.tools[t.id] = tool; }
     this.tool = 'select'; this.stage.setTool(this.tools.select);
-    colorSource.documentColors = () => documentColors(this.store.doc, fillColors);
+    colorSource.documentColors = () => documentColors(this.store.doc);
     this.save = this.save.bind(this); this.autosave = debounce(() => this.saveDraft(), 1200);
     this.store.on('doc', () => { if (this.store.doc !== this.savedDraft) this.autosave(); }); this.store.on('sel', () => { if (this.text.active && !this.store.sel.includes(this.text.id)) this.text.stop(); });
     this.writePrefs = debounce(() => localStorage.setItem('ggf.prefs', JSON.stringify(this.prefs)), 300);

@@ -19,15 +19,16 @@ export const pathOf = (file) => bridge?.pathOf(file) || null;
 
 function download(blob, name) { const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); }
 export const safeName = (s) => (s || '디자인').replace(/[\\/:*?"<>|\n\r\t]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || '디자인';
+const check = (r) => { if (r?.error) throw new Error(r.error); return r; };
 /** 파일 하나 저장. path 를 주면 묻지 않고 그 자리에 쓴다. 취소하면 null */
 export async function saveFile(name, blob, { path = null } = {}) {
   if (!bridge) { download(blob, name); return { path: null }; }
-  return bridge.save({ name, path, data: new Uint8Array(await blob.arrayBuffer()) });
+  return check(await bridge.save({ name, path, data: new Uint8Array(await blob.arrayBuffer()) }));
 }
 /** 여러 파일 저장: 프로그램에서는 폴더를 고르고, 브라우저에서는 zip 하나로 받는다 */
 export async function saveMany(name, files) {
   const data = await Promise.all(files.map(async (f) => ({ name: f.name, data: new Uint8Array(await f.blob.arrayBuffer()) })));
-  if (bridge) return bridge.saveMany(data);
+  if (bridge) return check(await bridge.saveMany(data));
   download(new Blob([zipSync(Object.fromEntries(data.map((f) => [f.name, f.data])), { level: 0 })], { type: 'application/zip' }), `${name}.zip`); return { path: null };
 }
 export const reveal = (path) => bridge?.reveal(path);

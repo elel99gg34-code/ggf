@@ -1,7 +1,8 @@
 // 메뉴·단축키·버튼이 함께 쓰는 편집 동작. 모두 store 하나만 받는다.
-import { cloneNode, make, newPage, scaleNode, ungroup as splitGroup, walk } from '../core/doc.js';
+import { cloneNode, make, newPage, scaleNode, ungroup as splitGroup } from '../core/doc.js';
 import { apply, invert, mul, nodeBounds, nodeMatrix, rotateAround, unionBounds } from '../core/geometry.js';
 import { uid } from '../core/util.js';
+import { countColors } from '../core/recolor.js';
 
 const free = (s) => s.selected.filter((n) => !n.locked);
 const ids = (list) => list.map((n) => n.id);
@@ -50,7 +51,7 @@ export function moveLayer(s, id, toIndex) {
   s.mapSiblings((list) => { const from = list.findIndex((n) => n.id === id); if (from < 0 || from === toIndex) return list; const a = list.slice(); const [n] = a.splice(from, 1); a.splice(toIndex > from ? toIndex - 1 : toIndex, 0, n); return a; }, '레이어 순서 바꾸기');
 }
 
-/** 쪽(하나 골랐을 때) 또는 선택 상자(여럿일 때)에 맞춰 정렬 */
+/** 페이지(하나 골랐을 때) 또는 선택 상자(여럿일 때)에 맞춰 정렬 */
 export function align(s, mode, toPage = s.sel.length === 1) {
   const list = free(s);
   if (!list.length) return;
@@ -98,14 +99,14 @@ export function rotate(s, deg) {
 export function setLock(s, on = !s.selected.every((n) => n.locked)) { s.patch(s.sel, { locked: on || undefined }, on ? '잠그기' : '잠금 풀기'); }
 export function setHidden(s, idList, on) { s.patch(idList, { hidden: on || undefined }, on ? '숨기기' : '보이기'); }
 
-/** 쪽에 꽉 차게 */
+/** 페이지에 꽉 차게 */
 export function fillPage(s) {
   const n = s.single;
   if (!n || n.locked || s.scope.length) return;
   const { width: W, height: H } = s.size;
-  if (n.type === 'image' && !n.frame) { s.patch([n.id], { x: 0, y: 0, w: W, h: H, rot: 0 }, '쪽에 꽉 채우기'); return; }
+  if (n.type === 'image' && !n.frame) { s.patch([n.id], { x: 0, y: 0, w: W, h: H, rot: 0 }, '화면에 꽉 채우기'); return; }
   const k = Math.min(W / n.w, H / n.h); const m = scaleNode({ ...n, rot: 0 }, k);
-  s.patch([n.id], { ...m, x: (W - m.w) / 2, y: (H - m.h) / 2, id: n.id }, '쪽에 맞추기');
+  s.patch([n.id], { ...m, x: (W - m.w) / 2, y: (H - m.h) / 2, id: n.id }, '화면에 꽉 채우기');
 }
 export function toBackground(s) {
   const n = s.single;
@@ -142,18 +143,18 @@ export function pasteStyle(s, style, idList = s.sel) {
   }, '서식 붙이기');
 }
 
-// ── 쪽 ─────────────────────────────────────────────────────────────────────
-export function addPage(s, after = s.index, page = newPage({ bg: s.page.bg })) { const pages = s.doc.pages.slice(); pages.splice(after + 1, 0, page); s.commit({ ...s.doc, pages }, '쪽 추가', { index: after + 1, sel: [], scope: [] }); }
+// ── 페이지 ─────────────────────────────────────────────────────────────────────
+export function addPage(s, after = s.index, page = newPage({ bg: s.page.bg })) { const pages = s.doc.pages.slice(); pages.splice(after + 1, 0, page); s.commit({ ...s.doc, pages }, '페이지 추가', { index: after + 1, sel: [], scope: [] }); }
 export function duplicatePage(s, i = s.index) { const p = s.doc.pages[i]; addPage(s, i, { ...p, id: uid('p'), nodes: p.nodes.map(cloneNode) }); }
 export function removePage(s, i = s.index) {
-  if (s.doc.pages.length < 2) { s.commit(s.withPage((p) => ({ ...newPage(), id: p.id }), i), '쪽 비우기', { sel: [], scope: [] }); return; }
+  if (s.doc.pages.length < 2) { s.commit(s.withPage((p) => ({ ...newPage(), id: p.id }), i), '페이지 비우기', { sel: [], scope: [] }); return; }
   const pages = s.doc.pages.filter((_, k) => k !== i); const next = Math.min(i < s.index ? s.index - 1 : s.index, pages.length - 1);
-  s.sel = []; s.scope = []; s.commit({ ...s.doc, pages }, '쪽 지우기', { index: next, sel: [], scope: [] }); s.emit('page');
+  s.sel = []; s.scope = []; s.commit({ ...s.doc, pages }, '페이지 지우기', { index: next, sel: [], scope: [] }); s.emit('page');
 }
 export function movePage(s, from, to) {
   if (from === to || to < 0 || to >= s.doc.pages.length) return;
   const pages = s.doc.pages.slice(); const [p] = pages.splice(from, 1); pages.splice(to, 0, p); const current = s.page.id;
-  s.commit({ ...s.doc, pages }, '쪽 순서 바꾸기', { index: pages.findIndex((q) => q.id === current) }); s.emit('page');
+  s.commit({ ...s.doc, pages }, '페이지 순서 바꾸기', { index: pages.findIndex((q) => q.id === current) }); s.emit('page');
 }
 /** 작업 크기를 바꾼다. fit 이면 내용도 새 크기에 맞춰 키우거나 줄인다 */
 export function resizeDoc(s, width, height, fit = true) {
@@ -168,8 +169,4 @@ export function pageBounds(s, n) { return nodeBounds(n, s.scopeMatrix); }
 export const toScope = (s, x, y) => apply(invert(s.scopeMatrix), x, y);
 export const worldMatrix = (s, n) => mul(s.scopeMatrix, nodeMatrix(n));
 /** 문서 전체에서 쓰인 색을 많이 쓰인 순서로 */
-export function documentColors(doc, fillColorsOf) {
-  const seen = new Map(); const add = (c) => { if (typeof c === 'string' && c.startsWith('#')) { const k = c.toLowerCase(); seen.set(k, (seen.get(k) || 0) + 1); } };
-  for (const p of doc.pages) { fillColorsOf(p.bg).forEach(add); for (const n of walk(p.nodes)) { fillColorsOf(n.fill).forEach(add); if (n.stroke) fillColorsOf(n.stroke.c).forEach(add); add(n.color); } }
-  return [...seen].sort((a, b) => b[1] - a[1]).map(([c]) => c);
-}
+export const documentColors = (doc) => countColors(doc.pages.map((p) => [p.bg, p.nodes]));
