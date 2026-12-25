@@ -1,0 +1,14 @@
+<!DOCTYPE html><meta charset=utf-8><style>html,body{margin:0;height:100%;background:#000}canvas{width:100vw;height:100vh;display:block}</style><canvas id=c></canvas>
+<script type=importmap>{"imports":{"three":"/vendor/three/three.module.min.js"}}</script>
+<script type=module>
+// ?c=chars&w=weapons (cycled) &v=forward speed list &vx &cr &sl &air &ads &pitch &rl &act &sw &thr &t=seconds &cam &at &die=1
+import * as THREE from 'three';import {Gfx} from '/js/gfx/render.js';import {World} from '/js/world/world.js';import {makeChar,loadWeapons} from '/js/core/assets.js';import {Rig} from '/js/game/rig.js';import {ARMS} from '/js/game/arsenal.js';
+const q=new URLSearchParams(location.search),n=(k,d)=>q.has(k)?q.get(k).split(',').map(Number):d,s=(k,d)=>(q.get(k)||d).split(',');
+try{ const g=new Gfx(document.getElementById('c'));g.setQuality('mid');g.resize(innerWidth,innerHeight);const w=await World.load(q.get('m')||'sujeong',g.r);g.setWorld(w);await loadWeapons();
+const cs=s('c','mumyeong'),ws=s('w','haetae'),N=Math.max(cs.length,ws.length),at=(a,i)=>a[i%a.length],o0=n('o',[-2.2,0,-6]),dx=n('dx',[1.05])[0],R=[],T=n('t',[1.3])[0];
+for(let i=0;i<N;i++){const r=new Rig(await makeChar(at(cs,i)));g.scene.add(r.o);const yaw=at(n('yaw',[0]),i),V=at(n('v',[0]),i),VX=at(n('vx',[0]),i),W=at(ws,i),an={ads:at(n('ads',[0]),i),sprint:at(n('sprint',[0]),i),eq:1,rl:at(n('rl',[-1]),i),rlE:1,rlIn:1,rlOut:0,act:at(n('act',[9]),i),sw:at(n('sw',[-1]),i),swi:at(n('swi',[0]),i),thr:at(n('thr',[-1]),i),hold:at(n('hold',[0]),i),ch:at(n('ch',[0]),i),raise:at(n('ch',[0]),i)>0?1:0,nock:1,use:at(n('use',[-1]),i),ammo:ARMS[W].mag||0};
+const st={pos:new THREE.Vector3(o0[0]+i*dx,o0[1],o0[2]),yaw,pitch:at(n('pitch',[0]),i),vel:new THREE.Vector3(Math.sin(yaw)*V+Math.cos(yaw)*VX,0,Math.cos(yaw)*V-Math.sin(yaw)*VX),ground:!at(n('air',[0]),i),crouch:at(n('cr',[0]),i),slide:at(n('sl',[0]),i),w:W,an};r.ph=at(n('ph',[.1]),i);for(let t=0;t<T;t+=1/60)r.update(1/60,st);
+if(q.has('die')){r.die(new THREE.Vector3(at(n('dvx',[1]),i),1,2),new THREE.Vector3(3,1,-6),st.pos.clone().add(new THREE.Vector3(0,1.4,0)),w);for(let t=0;t<at(n('die',[.5]),i);t+=1/60)r.update(1/60,st);}
+w.probe(r.o.position.clone().setY(1.2),r.own.uSH.value);R.push(r);}
+g.cam.position.set(...n('cam',[0,1.5,-2]));g.cam.fov=n('fov',[50])[0];g.cam.updateProjectionMatrix();g.cam.lookAt(...n('at',[0,1,-6]));if(q.has('e'))g.post.u.expo.value=+q.get('e');g.time=5;g.render(.016);g.render(.016);}catch(e){console.error(e.stack||e)}window.ready=true;
+</script>

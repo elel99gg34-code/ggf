@@ -1,0 +1,12 @@
+<!DOCTYPE html><meta charset=utf-8><style>html,body{margin:0;height:100%;background:#000}canvas{width:100vw;height:100vh;display:block}</style><canvas id=c></canvas>
+<script type=importmap>{"imports":{"three":"/vendor/three/three.module.min.js"}}</script>
+<script type=module>
+// contact sheet of first-person poses: ?l=weapon:key=val;key=val,...  cols
+import * as THREE from 'three';import {Gfx} from '/js/gfx/render.js';import {World} from '/js/world/world.js';import {loadWeapons} from '/js/core/assets.js';import {ViewModel} from '/js/game/viewmodel.js';import {ARMS} from '/js/game/arsenal.js';
+const q=new URLSearchParams(location.search),n=(k,d)=>q.has(k)?q.get(k).split(',').map(Number):d;
+try{ const cv=document.getElementById('c'),g=new Gfx(cv),L=q.get('l').split(','),C=+(q.get('cols')||4),Rw=Math.ceil(L.length/C),W=Math.floor(innerWidth/C),H=Math.floor(innerHeight/Rw);g.setQuality('mid');g.resize(W,H);const w=await World.load(q.get('m')||'sujeong',g.r);g.setWorld(w);await loadWeapons();const vm=await ViewModel.make(g);g.vmOn=true;
+g.cam.position.set(...n('cam',[6.8,1.6,5.6]));g.cam.fov=75;g.cam.updateProjectionMatrix();g.cam.lookAt(...n('at',[-2.2,1.6,-1.6]));w.probe(g.cam.position,vm.own.uSH.value);g.vmSun.intensity=n('sun',[.0])[0];if(q.has('fov')){g.vmCam.fov=n('fov')[0];g.vmCam.updateProjectionMatrix();}
+const out=document.createElement('canvas');out.width=innerWidth;out.height=innerHeight;out.style.cssText='position:fixed;inset:0;width:100vw;height:100vh';document.body.append(out);const x=out.getContext('2d');
+L.forEach((it,i)=>{const [id,ps]=it.split(':'),an={ads:0,sprint:0,eq:1,rl:-1,rlE:1,rlIn:1,rlOut:0,act:9,sw:-1,swi:0,thr:-1,hold:0,ch:0,raise:0,nock:1,use:-1,ammo:ARMS[id].mag||0},a={an,w:id,vel:new THREE.Vector3(),yaw:0,ground:true,crouch:0,slide:0,landed:0};(ps||'').split(';').filter(Boolean).forEach(p=>{const [k,v]=p.split('=');an[k]=+v;});if(an.ch)an.raise=1;for(let t=0;t<30;t++)vm.update(1/60,a,{x:0,y:0});g.render(.016);x.drawImage(cv,(i%C)*W,Math.floor(i/C)*H,W,H);x.fillStyle='#fff';x.font='13px sans-serif';x.fillText(it,(i%C)*W+8,Math.floor(i/C)*H+16);});
+}catch(e){console.error(e.stack||e)}window.ready=true;
+</script>
