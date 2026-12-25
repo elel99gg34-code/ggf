@@ -16,7 +16,7 @@ function cranes(t, n, x0, y0, z0, dir, sp = 9) { for (let i = 0; i < n; i++) { c
 
 export function enterTitle() {
   G.mode = 'title'; const P = G.P; P.reset(); P.ship.u.uFx.value.set(0, 0, 0.2, 0); G.dying = 0; G.over = 0; G.win = 0; setPal('title', 0); G.E.fx.gray = 0; G.isles = [isle(44, 20, 1, 1.05, 0.6), isle(-74, 40, 0, 1.15, 2.1), isle(74, 62, 2, 1.1, 4), isle(-40, 118, 2, 1.0, 1.2)]; th = -1.98; if (G.au) G.au.music('title');
-  G.titleStep = (dt) => { th += dt * 0.135; const cx = -15, cz = 26, a = 40, b = 19; const x = cx + a * Math.cos(th), z = cz + b * Math.sin(th), dx = -a * Math.sin(th), dz = b * Math.cos(th); sail(x, z, Math.atan2(dx, dz), Math.hypot(dx, dz) * 0.135 * 1.4, dt); P.w = -0.12; };
+  G.titleStep = (dt) => { th += dt * 0.135; const wd = Math.pow(clamp(G.E.cam.aspect / 1.78, 1, 2), 1.4); G.isles[0].x = 54 * wd; G.isles[2].x = 84 * wd; const cx = -15, cz = 26, a = 40, b = 19; const x = cx + a * Math.cos(th), z = cz + b * Math.sin(th), dx = -a * Math.sin(th), dz = b * Math.cos(th); sail(x, z, Math.atan2(dx, dz), Math.hypot(dx, dz) * 0.135 * 1.4, dt); P.w = -0.12; };
   G.titleDraw = () => { cranes(G.t + 40, 5, -6, 33, 92, -1.75, 8); };
   G.titleOff = () => { G.titleStep = G.titleDraw = G.titleOff = null; }; G.cam.rel = 0;
   G.cam.cine(() => { const port = G.E.cam.aspect < 0.85, t = G.t; const w = noise1(t * 0.06) * 3, q = noise1(t * 0.05 + 4) * 0.8; return port ? { p: [-6 + w, 13 + q, -62], l: [-12 + w * 0.3, 20, 60], f: 58 } : { p: [w, 8.6 + q, -40], l: [w * 0.4, 17.5, 60], f: 47 }; }, 0); G.titleStep(0.016);

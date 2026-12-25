@@ -5,7 +5,7 @@ import { G } from './core.js';
 export class Input {
   constructor(el) {
     this.keys = new Set(); this.steer = 0; this.thr = 0; this.dash = false; this.breath = false; this.breathHold = false; this.cx = this.cy = this.cz = 0; this.dragging = false; this.touch = matchMedia('(pointer: coarse)').matches; this.joy = null; this.look = null; this.padPrev = []; this.any = false;
-    const K = this.keys; addEventListener('keydown', (e) => { if (e.repeat) return; K.add(e.code); this.any = true; if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault(); if (G.mode === 'play') { if (e.code === 'Space' || e.code === 'ShiftLeft') this.dash = true; if (e.code === 'KeyE' || e.code === 'KeyF' || e.code === 'KeyJ') this.breath = true; } if (G.ui) G.ui.key(e.code, e); });
+    const K = this.keys; addEventListener('keydown', (e) => { if (e.repeat) return; K.add(e.code); this.any = true; if (G.mode === 'play' && ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault(); if (G.mode === 'play') { if (e.code === 'Space' || e.code === 'ShiftLeft') this.dash = true; if (e.code === 'KeyE' || e.code === 'KeyF' || e.code === 'KeyJ') this.breath = true; } if (G.ui) G.ui.key(e.code, e); });
     addEventListener('keyup', (e) => K.delete(e.code)); addEventListener('blur', () => { K.clear(); this.joy = null; if (G.mode === 'play' && G.ui && !G.bot) G.ui.pause(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden && G.mode === 'play' && G.ui && !G.bot) G.ui.pause(); });
     el.addEventListener('contextmenu', (e) => e.preventDefault());

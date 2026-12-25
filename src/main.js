@@ -25,7 +25,7 @@ async function boot() {
   bar(0.2, '산을 그리는 중'); const pano = bakePano(E.r, q ? 4096 : 2048, q ? 256 : 128); let k; while ((k = pano.step()) < 1) { bar(0.2 + k * 0.14); await breathe(); }
   let i = 0; const T = ['배를 짓는 중', '노를 거는 중', '화약을 재는 중', '귀신을 부르는 중']; for (const p of buildAssets(E.scene)) { bar(0.34 + p * 0.34, T[Math.min(3, Math.floor(p * 4))]); if (i++ % 2) await breathe(); }
   G.fx = new Fx(E.scene, q); G.P = new Player(E.scene); G.cam = new Cam(E.cam); G.inp = new Input(canvas); document.documentElement.classList.toggle('touch', G.inp.touch); bar(0.72, '줄을 고르는 중'); await breathe();
-  au.o.q = q; for (const p of au.build()) { bar(0.72 + p * 0.24); await (p < 0.97 && au.job ? new Promise((r) => setTimeout(r, 30)) : breathe()); } await fonts; const ui = (G.ui = new UI($('ui'))); ui.onQuality = (v) => { if (v !== q) ui.hud.toast('화질', '다시 열면 바뀐 화질로 그린다'); }; for (const n of ['mus', 'shake']) ui.applyOpt(n);
+  au.o.q = q; for (const p of au.build()) { bar(0.72 + p * 0.24); await (p < 0.97 && au.job ? new Promise((r) => setTimeout(r, 30)) : breathe()); } await fonts; const ui = (G.ui = new UI($('ui'))); ui.qNow = q; for (const n of ['mus', 'shake']) ui.applyOpt(n);
   document.addEventListener('visibilitychange', () => { au.hide(document.hidden); if (document.hidden && G.mode === 'play') ui.pause(); }); const wake = () => { au.unlock(); }; addEventListener('pointerdown', wake); addEventListener('keydown', wake);
   enterTitle(); ui.menus.title(true); bar(0.98, '닻을 올리는 중'); await breathe(); render(0.016, 0.016); bar(1); await breathe();
   // 화질을 저절로 맞춘다

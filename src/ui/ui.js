@@ -52,7 +52,7 @@ export class UI {
   home() { this.wipe(() => this.goHome()); }
   goHome() { if (G.au) G.au.duck(0); this.diary.close(); this.menus.closeAll(); this.hud.show(false); this.hud.boss(null); this.tip(null); this.tq = null; clearWorld(); enterTitle(); this.menus.title(true); }
   ending() { this.hud.show(false); this.tip(null); epilogue(this, () => this.result(true)); }
-  applyOpt(k) { const o = G.save.opt; if (k === 'mus' || k === 'sfx') G.au && G.au.vol(o.mus, o.sfx); if (k === 'q') this.onQuality && this.onQuality(o.q); G.opt.shake = o.shake; G.opt.dmgNum = !!o.num; G.opt.flash = o.flash; }
+  applyOpt(k) { const o = G.save.opt; if (k === 'mus' || k === 'sfx') G.au && G.au.vol(o.mus, o.sfx); G.opt.shake = o.shake; G.opt.dmgNum = !!o.num; G.opt.flash = o.flash; }
   key(code, e) {
     if (this.wp) return; if (this.skip && (code === 'Space' || code === 'Enter' || code === 'Escape' || code === 'PadA')) { this.skip(); return; } if (this.cardsUI.key(code)) { if (e) e.preventDefault(); return; } if (this.menus.key(code)) { if (e) e.preventDefault(); return; } if (code === 'Escape' || code === 'KeyP') { if (G.mode === 'play') this.pause(); }
   }
