@@ -12,7 +12,7 @@ export function skiff() {
   const g = new Geo(), L = 4.4, f = (t) => { const a = Math.abs(t); return { hb: 0.85 * (1 - 0.55 * a ** 2.4), ht: 1.45 * (1 - (t > 0 ? 0.62 : 0.35) * a ** 2.2), yb: -0.9 + 0.75 * a ** 2.6, yt: 0.95 + (t > 0 ? 1.05 : 0.8) * a ** 2.4, zl: t > 0 ? 0.8 * smooth(0.5, 1, t) : -0.4 * smooth(0.5, 1, -t) }; };
   hull(g, L, f, 9, 4, COL.gwood, PAT.WOOD, COL.gwoodD); ribs(g, L, f, 4, 3, 0.8); planks(g, L, f, 4, 5);
   mast(g, 0, 0.3, 0.2, 5.6, 0.13, COL.gwoodD); sail(g, 0, 2.0, 0.35, 3.3, 3.4, { tear: 0.85, col: COL.gcloth, seed: 2, rows: 4, cols: 6, bulge: 0.7, sway: 0.09 });
-  g.ink(COL.gwoodD).tube([[0, 1.9, 4.6], [0, 2.6, 5.2], [0, 2.9, 5.1]], 0.09, 5); g.at(0, 2.35, 4.9, 0.1, 0, 0, 0.62, () => g.raw(skullRaw()));
+  g.ink(COL.gwoodD).tube([[0, 1.9, 4.6], [0, 2.6, 5.2], [0, 2.9, 5.1]], 0.09, 5); g.at(0, 2.35, 4.9, 0.1, 0, 0, 0.62, () => g.raw(skullRaw(0.15)));
   g.ink(COL.gwoodD).tube([[0, 1.6, -4.2], [0, 3.0, -4.7], [0, 3.1, -5.1]], 0.07, 5); lantern(g, 0, 2.6, -5.1, 0.75, G); return g.build();
 }
 // 사수귀선: 옆구리로 귀화탄을 쏜다 (길이 17)
@@ -24,7 +24,7 @@ export function gunner() {
   g.ink(COL.gwoodD, PAT.WOOD).box(5.0, 0.16, 3.4, 0, 3.5, -5.6); g.ink(COL.gwood, PAT.WOOD); g.mirror(() => g.box(0.14, 1.1, 3.4, 2.4, 4.0, -5.6)); g.box(4.9, 1.1, 0.14, 0, 4.0, -7.3); planks(g, L, gf, 7, 9);
   mast(g, 0, 1.2, 1.6, 9.0, 0.19, COL.gwoodD); sail(g, 0, 3.8, 1.85, 5.4, 5.6, { tear: 0.75, col: COL.gcloth, seed: 5, bulge: 1.0, sway: 0.10 });
   mast(g, 0, 3.4, -4.6, 6.0, 0.15, COL.gwoodD); sail(g, 0, 5.4, -4.4, 4.0, 3.6, { tear: 0.9, col: '#7d8a8a', seed: 8, rows: 4, bulge: 0.8, sway: 0.1 });
-  g.at(0, 2.2, 8.7, 0.12, 0, 0, 0.95, () => g.raw(skullRaw())); g.mirror(() => { g.ink(COL.gwoodD).tube([[2.2, 3.4, -7.3], [2.7, 4.8, -7.9], [2.9, 4.8, -8.2]], 0.07, 5); lantern(g, 2.9, 4.2, -8.2, 0.8, G); }); return g.build();
+  g.at(0, 2.2, 8.7, 0.12, 0, 0, 0.95, () => g.raw(skullRaw(0.12))); g.mirror(() => { g.ink(COL.gwoodD).tube([[2.2, 3.4, -7.3], [2.7, 4.8, -7.9], [2.9, 4.8, -8.2]], 0.07, 5); lantern(g, 2.9, 4.2, -8.2, 0.8, G); }); return g.build();
 }
 // 화공귀선: 불붙은 통을 싣고 들이받는다 (길이 11)
 export function fireship() {

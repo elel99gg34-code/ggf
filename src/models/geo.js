@@ -162,6 +162,7 @@ export class Geo {
 // ------------------------------------------------------------------ SDF 조각
 const rotInv = (r) => { if (!r) return null; const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(r[0], r[1], r[2], 'YXZ')).transpose(); return m.elements; };
 export class Sculpt {
+  static K = 1; // 조각 눈금 배율: 화질이 낮으면 성기게
   constructor() { this.a = []; this.col = [1, 1, 1]; this.mt = [0, 0, 0, 0]; }
   ink(hex, pat = 0, emi = 0, spec = 0, sway = 0) { this.col = Array.isArray(hex) ? hex : lin(hex); this.mt = [emi, spec, sway, pat]; return this; }
   _add(o, k = 0.1, op = 0) { this.a.push({ ...o, k, op, c: this.col, m: this.mt }); return this; }
@@ -203,6 +204,7 @@ export class Sculpt {
   }
   // 서피스 넷 추출. B: [x0,y0,z0,x1,y1,z1], cell: 격자 크기
   mesh(B, cell, noise = null) {
+    cell *= Sculpt.K;
     const nx = Math.ceil((B[3] - B[0]) / cell) + 1, ny = Math.ceil((B[4] - B[1]) / cell) + 1, nz = Math.ceil((B[5] - B[2]) / cell) + 1; const F = new Float32Array(nx * ny * nz); const df = noise ? (x, y, z) => this.dist(x, y, z) + noise(x, y, z) : (x, y, z) => this.dist(x, y, z);
     let k = 0; const sk = cell * 1.8;
     for (let z = 0; z < nz; z++) for (let y = 0; y < ny; y++) { let skip = 0; for (let x = 0; x < nx; x++, k++) { if (skip > 0) { F[k] = F[k - 1]; skip--; continue; } const d = df(B[0] + x * cell, B[1] + y * cell, B[2] + z * cell); F[k] = d; if (Math.abs(d) > sk * 3) skip = Math.floor(Math.abs(d) / cell * 0.5) - 1; } }

@@ -61,15 +61,15 @@ export function lantern(g, x, y, z, s = 1, col = '#ffb347', emi = 1) {
 export function mast(g, x, y, z, h, r = 0.22, col = COL.wood) { g.ink(col, PAT.WOOD).cyl(r, r * 0.6, h, 7, x, y, z); g.ink(COL.gold, 0, 0, 0.5).sphere(r * 0.95, x, y + h + 0.1, z, 1, 1, 1, 7, 5); }
 
 // 해골 머리 (SDF)
-let _skull = null;
-export function skullRaw() {
-  if (_skull) return _skull; const s = new Sculpt(); s.ink(COL.bone, PAT.BONE);
+const _skull = new Map();
+export function skullRaw(cell = 0.085) {
+  if (_skull.has(cell)) return _skull.get(cell); const s = new Sculpt(); s.ink(COL.bone, PAT.BONE);
   s.ell(0, 0.25, -0.1, 0.86, 0.82, 0.95, 0.1).ell(0, -0.25, 0.45, 0.56, 0.42, 0.5, 0.3).ell(0.50, -0.12, 0.45, 0.24, 0.17, 0.3, 0.15, null, true);
   s.box(0, -0.62, 0.52, 0.36, 0.16, 0.30, 0.1, 0.12); s.cap(0.30, 0.42, 0.72, 0.62, 0.30, 0.5, 0.13, 0.10, 0.12, true);
   s.ink('#0c1512', 0, 0).ell(0.36, 0.10, 0.84, 0.23, 0.22, 0.34, 0.05, null, true, 1).ell(0, -0.24, 1.0, 0.10, 0.15, 0.22, 0.04, null, false, 1);
   s.ink('#1a1a18').box(0, -0.56, 0.86, 0.30, 0.02, 0.2, 0.01, 0.02, null, false, 1); for (const x of [0.0, 0.13, 0.26]) s.box(x, -0.56, 0.88, 0.012, 0.13, 0.2, 0.004, 0.02, null, true, 1);
   s.ink(COL.ghost, 0, 1).ell(0.36, 0.10, 0.66, 0.12, 0.12, 0.12, 0.02, null, true);
-  return (_skull = s.mesh([-1.1, -1, -1.25, 1.1, 1.25, 1.35], 0.085));
+  const m = s.mesh([-1.1, -1, -1.25, 1.1, 1.25, 1.35], cell); _skull.set(cell, m); return m;
 }
 
 // 용머리. pal: 색, horn: 뿔 유무. 원점은 목 밑동, +z 를 본다.

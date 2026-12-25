@@ -4,6 +4,7 @@ import { ToonInst, toonMesh } from '../gfx/toon.js';
 import * as GH from '../models/ghosts.js';
 import * as PR from '../models/props.js';
 import * as BE from '../models/beasts.js';
+import { Sculpt } from '../models/geo.js';
 
 export const I = {};
 export const GEO = {};
@@ -22,6 +23,7 @@ export function* buildAssets(scene) {
   GEO.flagship = GH.flagship(); yield 1;
 }
 // 큰 뱀들도 미리 지어 둔다: 새끼 이무기, 이무기, 흑룡, 머리말의 흑룡
+export const grain = (q) => { Sculpt.K = [1.28, 1.1, 1][q]; };
 export const forge = () => BE.forge([['young', 44, 1.55], ['imugi', 118, 3.5], ['dragon', 132, 3.7], ['dragon', 210, 6.6]]);
 // 첫 장면을 그리는 김에 모든 재질과 모양을 물 밑에서 한 번씩 그려 둔다. 처음 나타날 때 끊기지 않는다.
 export function warm(scene, fx, x, z) {
