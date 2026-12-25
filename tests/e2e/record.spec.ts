@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { readdirSync } from 'node:fs'
+import { readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { call, open, other, seg, shot, shots, start, type Run } from './app'
 
@@ -47,5 +47,26 @@ test('화면의 영역을 녹화해 MP4와 GIF로 저장한다', async () => {
     }, (await view.screenshot()).toString('base64'))
     for (const [i, want] of [0x20, 0x60, 0xc0].entries()) expect(Math.abs(rgb[i] - want), `${type} ${rgb}`).toBeLessThan(26)
   }
+  expect(r.errors).toEqual([])
+})
+test('PC 소리를 켜고 화면 전체를 녹화한다', async () => {
+  const v = await open(r, 'recorder')
+  await v.getByLabel('PC 소리').check()
+  await seg(v, 'MP4')
+  // 녹화하는 동안 앱에서 소리를 낸다
+  await r.page.evaluate(() => { const c = new AudioContext(); const o = c.createOscillator(); o.frequency.value = 440; o.connect(c.destination); o.start(); setTimeout(() => { o.stop(); void c.close() }, 6000) })
+  await v.locator('.srcs').getByRole('radio').nth(1).click()
+  await v.getByRole('button', { name: '녹화 시작' }).click()
+  const bar = await other(r, 'recbar')
+  await expect(bar.locator('output')).toHaveText(/00:0[2-9]/, { timeout: 15_000 })
+  await bar.locator('#stop').click()
+  await expect(v.locator('.done')).toContainText('녹화를 저장했어요', { timeout: 40_000 })
+  const at = join(dir, 'out')
+  const f = readdirSync(at, { recursive: true }).map(String).filter((x) => x.endsWith('.mp4')).map((x) => join(at, x)).sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs)[0]
+  const info = await call<{ duration: number; video?: { w: number; h: number }; audio?: unknown }>(r, 'media.probe', f)
+  console.log('화면 전체 녹화', JSON.stringify(info))
+  expect(info.duration).toBeGreaterThan(1.5)
+  const d = await r.app.evaluate(({ screen }) => { const x = screen.getPrimaryDisplay(); return { w: Math.round(x.size.width * x.scaleFactor), h: Math.round(x.size.height * x.scaleFactor) } })
+  expect(Math.abs(info.video!.w - d.w)).toBeLessThanOrEqual(2); expect(Math.abs(info.video!.h - d.h)).toBeLessThanOrEqual(2)
   expect(r.errors).toEqual([])
 })

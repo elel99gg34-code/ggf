@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test'
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { call, launch, open, pickFiles, saveTo, seg, shot, skipWelcome, type Run } from './app'
+import { call, launch, open, pickFiles, saveTo, seg, shot, skipWelcome, tempDir, type Run } from './app'
 
 const data = mkdtempSync(join(tmpdir(), 'ttuk-shell-'))
 test.afterAll(() => rmSync(data, { recursive: true, force: true, maxRetries: 5 }))
@@ -53,4 +53,14 @@ test('다시 켜면 그대로이고, 백업을 불러온다', async () => {
   await r.page.getByRole('button', { name: '백업 불러오기' }).click()
   await expect.poll(async () => (await call<unknown[]>(r, 'note.list')).length).toBe(1)
   await seg(r.page.locator('main'), '밝게').catch(() => {})
+})
+test('켜 놓기만 해서는 인터넷에 연결하지 않는다', async () => {
+  const log = join(tempDir(), 'net.json')
+  const x = await launch({ args: [`--log-net-log=${log}`] })
+  await skipWelcome(x)
+  await open(x, 'calc'); await open(x, 'money')
+  await x.page.waitForTimeout(4000)
+  await x.close()
+  await expect.poll(() => existsSync(log) && statSync(log).size).toBeGreaterThan(1000)
+  expect([...new Set(readFileSync(log, 'utf8').match(/https?:\/\/[\w.-]+/g) ?? [])]).toEqual([])
 })

@@ -38,8 +38,12 @@ export default function Recorder() {
       for (let i = o.wait; i > 0; i--) { setLeft(i); await new Promise((r) => setTimeout(r, 1000)) }
       await api.app.hideSelf()
       await new Promise((r) => setTimeout(r, 250))
-      await api.capture.arm(sourceId, o.sound)
-      stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: o.fps, max: o.fps }, cursor: o.cursor ? 'always' : 'never' } as MediaTrackConstraints, audio: o.sound })
+      const grab = async (sound: boolean) => {
+        await api.capture.arm(sourceId, sound)
+        return navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: o.fps, max: o.fps }, cursor: o.cursor ? 'always' : 'never' } as MediaTrackConstraints, audio: sound })
+      }
+      // 스피커가 없는 PC에서는 소리를 달라고 하면 화면까지 못 받는다
+      stream = await grab(o.sound).catch((e: Error) => { if (!o.sound) throw e; toast('PC 소리를 담을 수 없어서 소리 없이 녹화해요', 'bad'); return grab(false) })
       const video = stream.getVideoTracks()[0]
       const audios = [stream, mic].filter((s): s is MediaStream => !!s?.getAudioTracks().length)
       let ctx: AudioContext | null = null

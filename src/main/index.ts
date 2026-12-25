@@ -1,4 +1,4 @@
-import { app, nativeTheme } from 'electron'
+import { app, nativeTheme, session } from 'electron'
 import { stat } from 'node:fs/promises'
 import { extname, isAbsolute, join } from 'node:path'
 import { toolsFor } from '@shared/tools'
@@ -40,6 +40,9 @@ else {
   process.on('unhandledRejection', (e) => console.error('처리하지 못한 오류', e))
 
   void app.whenReady().then(async () => {
+    // 맞춤법 검사를 쓰지 않으니 사전을 내려받으러 나가지 않게 한다
+    session.defaultSession.setSpellCheckerEnabled(false)
+    if (process.platform !== 'darwin') session.defaultSession.setSpellCheckerLanguages([])
     serveProtocols(join(__dirname, '../renderer'))
     serve(apiShape, trusted)
     setupMenu()
