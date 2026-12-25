@@ -90,20 +90,20 @@ export function isleHit(o, r) { for (const i of G.isles) { const dx = o.x - i.x,
 
 // ------------------------------------------------ 위험 표식과 장판
 const WARN = [2.1, 0.32, 0.12];
-export function warnCircle(x, z, r, T, fn, { col = WARN, follow = null, fT = 0.55, delay = 0 } = {}) { const o = { x, z, r, t: -delay, up(dt) { o.t += dt; if (o.t < 0) return true; if (follow && o.t < T * fT) { const p = follow(); o.x = p[0]; o.z = p[1]; } G.E.surf.decal(D.DANGER, o.x, o.z, o.r, o.r, 0, col, clamp(o.t / T)); if (o.t >= T) { fn(o.x, o.z); return false; } return true; } }; G.haz.push(o); return o; }
-export function warnLine(x, z, h, len, w, T, fn, { col = WARN, follow = null, fT = 0.6 } = {}) { const o = { x, z, h, t: 0, up(dt) { o.t += dt; if (follow && o.t < T * fT) { const p = follow(); o.x = p[0]; o.z = p[1]; o.h = p[2]; } const s = Math.sin(o.h), c = Math.cos(o.h); G.E.surf.decal(D.LINE, o.x + s * len * 0.5, o.z + c * len * 0.5, w * 0.5, len * 0.5, o.h, col, clamp(o.t / T)); if (o.t >= T) { fn(o.x, o.z, o.h); return false; } return true; } }; G.haz.push(o); return o; }
-export function warnCone(x, z, h, r, ha, T, fn, { col = WARN, follow = null, fT = 0.6 } = {}) { const o = { x, z, h, t: 0, up(dt) { o.t += dt; if (follow && o.t < T * fT) { const p = follow(); o.x = p[0]; o.z = p[1]; o.h = p[2]; } G.E.surf.decal(D.CONE, o.x, o.z, r, r, o.h, col, clamp(o.t / T), ha); if (o.t >= T) { fn(o.x, o.z, o.h); return false; } return true; } }; G.haz.push(o); return o; }
+export function warnCircle(x, z, r, T, fn, { col = WARN, follow = null, fT = 0.55, delay = 0 } = {}) { const o = { x, z, r, T, t: -delay, up(dt) { o.t += dt; if (o.t < 0) return true; if (follow && o.t < T * fT) { const p = follow(); o.x = p[0]; o.z = p[1]; } G.E.surf.decal(D.DANGER, o.x, o.z, o.r, o.r, 0, col, clamp(o.t / T)); if (o.t >= T) { fn(o.x, o.z); return false; } return true; } }; G.haz.push(o); return o; }
+export function warnLine(x, z, h, len, w, T, fn, { col = WARN, follow = null, fT = 0.6 } = {}) { const o = { x, z, h, T, ln: [len, w], t: 0, up(dt) { o.t += dt; if (follow && o.t < T * fT) { const p = follow(); o.x = p[0]; o.z = p[1]; o.h = p[2]; } const s = Math.sin(o.h), c = Math.cos(o.h); G.E.surf.decal(D.LINE, o.x + s * len * 0.5, o.z + c * len * 0.5, w * 0.5, len * 0.5, o.h, col, clamp(o.t / T)); if (o.t >= T) { fn(o.x, o.z, o.h); return false; } return true; } }; G.haz.push(o); return o; }
+export function warnCone(x, z, h, r, ha, T, fn, { col = WARN, follow = null, fT = 0.6 } = {}) { const o = { x, z, h, T, cn: [r, ha], t: 0, up(dt) { o.t += dt; if (follow && o.t < T * fT) { const p = follow(); o.x = p[0]; o.z = p[1]; o.h = p[2]; } G.E.surf.decal(D.CONE, o.x, o.z, r, r, o.h, col, clamp(o.t / T), ha); if (o.t >= T) { fn(o.x, o.z, o.h); return false; } return true; } }; G.haz.push(o); return o; }
 // 불바다/독늪. foe=true 면 플레이어를 해친다
 export function field(x, z, r, T, { foe = false, dps = 10, col = [1.6, 0.5, 0.1], fire = [1, 0.42, 0.08], smoke = [0.14, 0.12, 0.12], slow = 0, src = 'fire' } = {}) {
-  let tk = 0; const o = { x, z, r, t: 0, up(dt) {
+  let tk = 0; const o = { x, z, r, foe, t: 0, up(dt) {
     o.t += dt; const k = smooth(0, 0.3, o.t) * (1 - smooth(T - 0.6, T, o.t)); const f = 0.85 + 0.15 * Math.sin(G.t * 9 + x); G.E.surf.decal(D.GLOW, x, z, r * 1.5, r * 1.5, 0, [col[0] * k * f, col[1] * k * f, col[2] * k * f]); if (foe) G.E.surf.decal(D.RING, x, z, r, r, G.t * 0.3, [col[0] * k, col[1] * k, col[2] * k], 0, 0.8);
     if (rnd() < dt * r * 3.2 * k) { const a = rnd(TAU), q = Math.sqrt(rnd()) * r; const px = x + Math.sin(a) * q, pz = z + Math.cos(a) * q; G.fx.puff(1, px, Waves.height(px, pz) + 0.5, pz, rnd(-1, 1), rnd(3, 7), rnd(-1, 1), rnd(0.4, 0.8), 0.7, rnd(1.4, 2.4), fire, smoke, 1.2, -5); } Lights.add(x, 3, z, r * 2.6, col[0] * k, col[1] * k, col[2] * k, 0.7);
     tk -= dt; if (tk <= 0) { tk = 0.25; if (foe) { if (dist2(x, z, G.P.x, G.P.z) < (r + 2.5) ** 2) G.P.hurt(dps * 0.25, x, z, { dot: true }); } else for (const e of G.en) if (!e.dead && G.touch(e, x, z, r)) { G.hit(e, dps * 0.25, { src, dot: true }); if (slow) e.slow = Math.max(e.slow || 0, slow); } } return o.t < T;
   } }; G.haz.push(o); return o;
 }
-export function updateHaz(dt) { for (let i = G.haz.length - 1; i >= 0; i--) if (!G.haz[i].up(dt)) G.haz.splice(i, 1); }
+export function updateHaz(dt) { for (let i = G.haz.length - 1; i >= 0; i--) { const o = G.haz[i]; if (!o || o.up(dt)) continue; if (G.haz[i] === o) G.haz.splice(i, 1); else { const j = G.haz.indexOf(o); if (j >= 0) G.haz.splice(j, 1); } } } // 도중에 목록이 비워질 수 있다
 // 광역 폭발(플레이어 편)
 export function blast(x, z, r, dmg, o = {}) { for (const e of G.en) if (!e.dead && G.touch(e, x, z, r)) { const dx = e.x - x, dz = e.z - z, d = Math.hypot(dx, dz) || 1; G.hit(e, dmg, { ...o, kx: dx / d, kz: dz / d }); } }
 // 적 폭발
-export function foeBlast(x, z, r, dmg) { const P = G.P; if (G.pdist(x, z) < r) { P.hurt(dmg, x, z); return true; } return false; }
+export function foeBlast(x, z, r, dmg) { const P = G.P; if (G.pcore(x, z) < r) { P.hurt(dmg, x, z); return true; } if (!P.dead && G.mode === 'play' && P.dashT <= 0 && G.pdist(x, z) < r + 1.5) { P.gauge = Math.min(1, P.gauge + 0.03); G.fx.num(P.x, P.y + 9, P.z, '회피', 4); G.stat.dodge++; } return false; }
 export { lerp, hitstop, floatShip, sfxAt, COINS };

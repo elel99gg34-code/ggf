@@ -24,6 +24,8 @@ export function spawn(type, x, z, o = {}) {
 }
 G.touch = (e, x, z, r) => (e.touch ? e.touch(x, z, r) : capDist(e, x, z) < r);
 G.pdist = (x, z) => { const P = G.P; const s = Math.sin(P.h), c = Math.cos(P.h), dx = x - P.x, dz = z - P.z; const k = clamp(dx * s + dz * c, -8.4, 8.8); return Math.hypot(dx - s * k, dz - c * k) - 3.0; };
+// 좁은 몸통: 포격과 탄환은 배 끝을 스쳐도 봐준다
+G.pcore = (x, z, L = 4.8, R = 1.8) => { const P = G.P; const s = Math.sin(P.h), c = Math.cos(P.h), dx = x - P.x, dz = z - P.z; const k = clamp(dx * s + dz * c, -L, L); return Math.hypot(dx - s * k, dz - c * k) - R; };
 export const alive = () => { let n = 0; for (const e of G.en) if (!e.prop) n++; return n; };
 
 // ---------------- 피해
@@ -66,7 +68,7 @@ export function updateBullets(dt) {
   for (let i = G.bul.length - 1; i >= 0; i--) {
     const b = G.bul[i]; if (!b) continue; b.t += dt; if (b.hom && b.t < 2.6) { const sp = Math.hypot(b.vx, b.vz), h = turnTo(Math.atan2(b.vx, b.vz), Math.atan2(P.x - b.x, P.z - b.z), b.hom * dt); b.vx = Math.sin(h) * sp; b.vz = Math.cos(h) * sp; } if (b.acc) { const k = 1 + b.acc * dt; b.vx *= k; b.vz *= k; } if (b.w) { const c = Math.cos(b.w * dt), s = Math.sin(b.w * dt), vx = b.vx; b.vx = vx * c - b.vz * s; b.vz = vx * s + b.vz * c; }
     b.x += b.vx * dt; b.z += b.vz * dt; const w = Waves.height(b.x, b.z) + 2.3; b.y = damp(b.y, w, 5, dt); let end = b.t > b.T;
-    if (!end) for (const o of G.isles) if (dist2(b.x, b.z, o.x, o.z) < o.r * o.r) { end = true; break; } if (!end && !P.dead && G.pdist(b.x, b.z) < b.r) { if (P.hurt(b.d, b.x, b.z) || P.dashT <= 0) end = true; else if (!b.dg) { b.dg = 1; G.stat.dodge++; } }
+    if (!end) for (const o of G.isles) if (dist2(b.x, b.z, o.x, o.z) < o.r * o.r) { end = true; break; } if (!end && !P.dead && G.pcore(b.x, b.z, 7, 2.3) < b.r) { if (P.hurt(b.d, b.x, b.z) || P.dashT <= 0) end = true; else if (!b.dg) { b.dg = 1; G.stat.dodge++; } }
     const c = BK[b.k]; if (end) { fx.glow(1, b.x, b.y, b.z, 0, 0, 0, 0.22, b.r * 1.5, b.r * 3.5, c); for (let q = 0; q < 3; q++) fx.glow(0, b.x, b.y, b.z, rnd(-8, 8), rnd(2, 9), rnd(-8, 8), 0.4, 0.15, 0.05, c, c, 1, 18); if (G.bul[i] === b) G.bul.splice(i, 1); }
   }
 }

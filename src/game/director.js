@@ -9,7 +9,7 @@ import { Lights } from '../gfx/shared.js';
 import { clamp, lerp, rnd, TAU, dist2, damp } from '../core/math.js';
 
 export const STAGES = [
-  { n: '월하해', h: '月下海', s: '달빛 아래 첫 귀선이 떠오른다', pal: 'moon', T: 180, boss: spawnFlagship, bn: '백골대장선', rate: [0.62, 2.7], hp: [1, 2.0], dm: [0.9, 1.05], mus: 'moon' },
+  { n: '월하해', h: '月下海', s: '달빛 아래 첫 귀선이 떠오른다', pal: 'moon', T: 180, boss: spawnFlagship, bn: '백골대장선', rate: [0.95, 2.9], hp: [1, 2.0], dm: [0.9, 1.05], mus: 'moon' },
   { n: '뇌우해', h: '雷雨海', s: '벼락이 치는 바다에 비늘이 번뜩인다', pal: 'storm', T: 200, boss: spawnImugi, bn: '이무기', rate: [2.7, 4.6], hp: [2.2, 4.4], dm: [1.1, 1.3], mus: 'storm' },
   { n: '일식해', h: '日蝕海', s: '해를 삼킨 것이 저 너머에 있다', pal: 'eclipse', T: 205, boss: spawnDragon, bn: '흑룡', rate: [4.2, 6.6], hp: [4.6, 9.0], dm: [1.35, 1.65], mus: 'eclipse' },
 ];
@@ -22,13 +22,13 @@ export class Director {
   // 시간표: [초, 할 일]
   plan(i) {
     const s = this, F = (n, type = 'skiff', gap = 9) => () => s.vee(n, type, gap); const L = [];
-    if (i === 0) L.push([2, F(5)], [16, F(7)], [27, () => s.line('gunner', 1)], [40, () => s.jelly(10)], [52, () => s.elite('skiff')], [64, () => s.fire(3)], [76, () => s.shrine()], [92, () => s.line('gunner', 3)], [106, () => s.deep(8)], [120, () => s.ring('skiff', 18)], [134, () => s.treasure()], [148, () => s.elite('gunner')], [160, () => s.fire(5)], [168, F(11)]);
+    if (i === 0) L.push([0.6, F(5)], [7, F(5)], [16, F(7)], [27, () => s.line('gunner', 1)], [40, () => s.jelly(10)], [52, () => s.elite('skiff')], [64, () => s.fire(3)], [76, () => s.shrine()], [92, () => s.line('gunner', 3)], [106, () => s.deep(8)], [120, () => s.ring('skiff', 18)], [134, () => s.treasure()], [148, () => s.elite('gunner')], [160, () => s.fire(5)], [168, F(11)]);
     else if (i === 1) L.push([2, F(9)], [14, () => s.one('armored')], [28, () => s.line('gunner', 3)], [42, () => s.elite('fireship')], [54, () => s.one('shaman')], [66, () => s.deep(12)], [78, () => s.shrine()], [96, () => s.young()], [118, () => s.ring('skiff', 24)], [128, () => s.treasure()], [142, () => s.line('armored', 2)], [156, () => s.elite('shaman')], [168, () => s.fire(8)], [182, () => s.line('gunner', 5)]);
     else L.push([2, () => s.ring('skiff', 22)], [16, () => s.line('armored', 2)], [30, () => s.fire(7)], [42, () => s.elite('armored')], [56, () => s.line('shaman', 2)], [68, () => s.young()], [84, () => s.shrine()], [100, () => s.line('gunner', 6)], [112, () => s.ring('fireship', 12)], [126, () => s.treasure()], [138, () => s.elite('gunner')], [150, () => { s.young(); after(4, () => s.young()); }], [170, () => s.line('armored', 3)], [184, () => s.ring('skiff', 30)]);
     return L;
   }
   say(a, b) { G.ui.toast(a, b); }
-  vee(n, type = 'skiff', gap = 9, a = front()) { const d = rnd(122, 140), [x, z] = at(a, d), h = a + Math.PI, s = Math.sin(h), c = Math.cos(h); for (let i = 0; i < n; i++) { const k = Math.ceil(i / 2), sd = i & 1 ? 1 : -1; const ox = sd * k * gap, oz = -k * gap * 0.8; spawn(type, x + c * ox + s * oz, z - s * ox + c * oz, { h, form: [c * ox * 0.6, -s * ox * 0.6] }); } }
+  vee(n, type = 'skiff', gap = 9, a = front()) { const d = this.i === 0 && this.t < 34 ? rnd(80, 92) : rnd(122, 140), [x, z] = at(a, d), h = a + Math.PI, s = Math.sin(h), c = Math.cos(h); for (let i = 0; i < n; i++) { const k = Math.ceil(i / 2), sd = i & 1 ? 1 : -1; const ox = sd * k * gap, oz = -k * gap * 0.8; spawn(type, x + c * ox + s * oz, z - s * ox + c * oz, { h, form: [c * ox * 0.6, -s * ox * 0.6] }); } }
   line(type, n) { const a = front(), d = rnd(118, 136), h = a + Math.PI / 2; for (let i = 0; i < n; i++) { const o = (i - (n - 1) / 2) * 27, [x, z] = at(a, d); spawn(type, x + Math.sin(h) * o, z + Math.cos(h) * o); } }
   one(type) { this.line(type, 1); this.say(type === 'armored' ? '철갑귀선 출현' : '무당귀선 출현', type === 'armored' ? '앞은 철벽이다. 옆을 노려라' : '먼저 가라앉혀라. 귀선을 되살린다'); }
   fire(n) { const a = front(); for (let i = 0; i < n; i++) { const [x, z] = at(a + (i - n / 2) * 0.13, rnd(112, 138)); spawn('fireship', x, z); } if (!this.sf) { this.sf = 1; this.say('화공귀선이 달려든다', '멀리서 터뜨리면 적이 휘말린다'); } }

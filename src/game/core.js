@@ -14,7 +14,7 @@ export const G = {
 if (typeof window !== 'undefined') window.__G = G;
 
 export const after = (t, fn) => { G.timers.push({ t, fn }); };
-export function tickTimers(dt) { for (let i = G.timers.length - 1; i >= 0; i--) { const k = G.timers[i]; k.t -= dt; if (k.t <= 0) { G.timers.splice(i, 1); k.fn(); } } }
+export function tickTimers(dt) { for (let i = G.timers.length - 1; i >= 0; i--) { const k = G.timers[i]; if (!k) continue; k.t -= dt; if (k.t <= 0) { G.timers.splice(i, 1); k.fn(); } } }
 
 export const hitstop = (t) => { G.hs = Math.max(G.hs, t); };
 export const slowmo = (k, t) => { G.slow = k; G.slowT = t; };

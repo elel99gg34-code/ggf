@@ -7,7 +7,7 @@ import { Lights } from '../gfx/shared.js';
 import { isleHit, planks, updateIsles } from './world.js';
 import { clamp, damp, lerp, dist2, rnd, angDiff, TAU, smooth } from '../core/math.js';
 
-export const BASE = { dmg: 1, cd: 1, area: 1, spd: 1, turn: 1, crit: 0.06, critD: 2, proj: 0, regen: 0, hp: 100, armor: 0, magnet: 17, xp: 1, luck: 0, ram: 1, ramCd: 1, ramN: 1, breath: 1, breathT: 2.6, gauge: 1, dur: 1, kb: 1, coin: 1, pspd: 1, revive: 0, reroll: 2 };
+export const BASE = { dmg: 1, cd: 1, area: 1, spd: 1, turn: 1, crit: 0.06, critD: 2, proj: 0, regen: 0, hp: 120, armor: 0, magnet: 17, xp: 1, luck: 0, ram: 1, ramCd: 1, ramN: 1, breath: 1, breathT: 2.6, gauge: 1, dur: 1, kb: 1, coin: 1, pspd: 1, revive: 0, reroll: 2 };
 const V = new THREE.Vector3();
 
 export class Player {
@@ -52,7 +52,7 @@ export class Player {
   }
   sync() { const r = this.ship.root; r.position.set(this.x, this.y, this.z); r.rotation.set(this.pit, this.h, this.rol, 'YXZ'); r.updateMatrix(); r.matrixWorld.copy(r.matrix); }
   endDash() { this.dashT = 0; const S = this.S; if (this.ramLv >= 3) G.ramBurst(this); this.inv = Math.max(this.inv, 0.25); }
-  need(l = this.level) { return Math.floor(5 + (l - 1) * 5.2 + Math.pow(l - 1, 1.72) * 1.15); }
+  need(l = this.level) { return Math.floor(3 + (l - 1) * 3.2 + Math.pow(l - 1, 1.75) * 0.62); }
   _level() { if (this.dead) return; const n = this.need(); if (this.xp >= n && G.mode === 'play' && !G.lvLock) { this.xp -= n; this.level++; G.levelUp(); } }
   // 용의 숨결: 뱃머리 부채꼴을 불태운다
   _breath(dt) {
