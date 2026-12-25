@@ -16,6 +16,22 @@ python3 -m http.server 8000
 
 그다음 `http://localhost:8000` 을 연다. WebGL2를 쓰는 브라우저면 된다. 설치하거나 빌드할 것은 없고, 정적 호스팅에 폴더째 올려도 돌아간다.
 
+## 윈도우 설치판
+
+`desktop/` 은 같은 게임을 창 하나에 띄우는 껍데기(Electron)와 설치 프로그램(NSIS)이다. 윈도우 10 이상 64비트에서 돌아가고, 내 계정에만 깔리기 때문에 관리자 권한을 묻지 않는다. 깔고 나면 인터넷을 전혀 쓰지 않는다.
+
+설치 파일을 직접 만들려면 Node 22와 NSIS 3(`makensis`)이 있어야 한다. 리눅스와 맥에서도 만들 수 있다.
+
+```bash
+cd desktop && npm install && npm run dist
+```
+
+`desktop/out/Gwiseon-Setup-1.0.0.exe` 가 나온다. 저장소에 올리면 깃허브가 같은 파일을 만들어 진짜 윈도우에서 깔고, 켜고, 지워 본다(`.github/workflows/gwiseon-windows.yml`).
+
+- F11 또는 Alt+Enter: 전체 화면과 창을 오간다. 마지막에 쓴 쪽을 기억한다.
+- 기록은 `%APPDATA%\Gwiseon` 에 남는다. 지울 때 기록도 지울지 묻는다.
+- 서명하지 않은 파일이라 처음 열 때 윈도우가 막아설 수 있다. '추가 정보'를 누르고 '실행'을 고르면 된다.
+
 ## 조타법
 
 | | 키보드 | 손가락 | 패드 |
@@ -36,6 +52,7 @@ python3 -m http.server 8000
 - 무장 10종과 각성 10종, 보급 10종, 비기 2종. 혼불을 모아 부적으로 고른다.
 - 난이도 셋: 순풍, 격랑, 필사즉생.
 - 조선소의 영구 강화 12종, 만난 귀신을 적는 도감, 판마다 새로 써지는 난중일기.
+- 도중에 닫아도 번 엽전은 남고, 둘째 바다부터는 들어선 바다 어귀에서 이어서 한다.
 - 싸움의 세기에 따라 겹이 쌓이는 음악. 싸움은 계면조, 아침은 평조다.
 
 ## 폴더
@@ -49,7 +66,9 @@ src/models/             거북선, 귀선, 괴수, 섬을 짓는 코드
 src/game/               조타, 무장, 적, 우두머리, 해역 진행
 src/ui/                 표제, 부적, 계기, 도감, 일기 (아이콘은 붓질로 그린다)
 src/audio/              악기 합성, 악보, 믹서
+desktop/                윈도우 설치판: 껍데기, 설치 프로그램, 시험
 tools/fonts.py          쓰는 글자만 글꼴에서 추리는 도구
+tools/deskart.cjs       아이콘과 설치 창 그림을 게임에서 뽑는 도구
 ```
 
 글을 고쳐서 새 글자가 생기면 글꼴을 다시 추려야 한다.
@@ -62,5 +81,6 @@ python3 tools/fonts.py
 
 ## 저작권 표시
 
+- [Electron](https://www.electronjs.org) 44, MIT (설치판에만 들어간다. 딸린 표시는 깔린 폴더의 `licenses/`)
 - [three.js](https://threejs.org) r170, MIT (`vendor/THREE-LICENSE`)
 - 글꼴 East Sea Dokdo, Yuji Boku, Song Myung, Gowun Batang, SIL OFL 1.1 (`fonts/OFL.txt`)

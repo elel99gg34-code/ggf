@@ -6,7 +6,8 @@ import { Talismans } from './talisman.js';
 import { Diary } from './diary.js';
 import { paper, swash, rope } from './brush.js';
 import { G, after, sfx } from '../game/core.js';
-import { startRun, startStage, DIFF, STAGES, clearWorld } from '../game/game.js';
+import { startRun, startStage, sailOn, DIFF, STAGES, clearWorld } from '../game/game.js';
+import { setPal } from '../gfx/palette.js';
 import { enterTitle, prologue, epilogue } from '../game/title.js';
 import { save } from '../core/save.js';
 import { ease, clamp } from '../core/math.js';
@@ -34,18 +35,21 @@ export class UI {
   pause() { if (G.mode !== 'play' || this.wp || G.P.dead) return; G.mode = 'pause'; G.inp.keys.clear(); this.menus.open('pause'); if (G.au) G.au.duck(1); }
   resume() { if (G.mode === 'pause') { G.mode = 'play'; G.inp.clear(); if (G.au) G.au.duck(0); } }
   open(id) { this.menus.open(id); }
-  start(diff) {
-    this.menus.closeAll(); if (G.au) G.au.unlock(); const first = !G.save.intro; this.wipe(() => { this.menus.title(false); G.titleOff && G.titleOff(); startRun(diff); if (first) { G.save.intro = 1; save(); prologue(this, () => this.wipe(() => this.launch())); } else this.launch(); });
+  // r: 세워 둔 배. 있으면 그 바다 어귀에서 잇는다
+  start(diff, r) {
+    this.menus.closeAll(); if (G.au) G.au.unlock(); const first = !G.save.intro; this.wipe(() => { this.menus.title(false); G.titleOff && G.titleOff(); if (r) { let i = 0; try { sailOn(r); i = r.g.stage; } catch (e) { console.error(e); startRun(1); } this.launch(i); return; } startRun(diff); if (first) { G.save.intro = 1; save(); prologue(this, () => this.wipe(() => this.launch())); } else this.launch(); });
   }
-  launch() { G.titleOff && G.titleOff(); G.mode = 'play'; startStage(0, false); G.cam.release(0); G.cam.shot = null; G.cam.rel = 0; G.cam.snap(); if (!G.save.tip.move) this.teach(); }
+  launch(i = 0) { G.titleOff && G.titleOff(); G.mode = 'play'; startStage(i, false); if (i) setPal(STAGES[i % 3].pal, 0); G.cam.release(0); G.cam.shot = null; G.cam.rel = 0; G.cam.snap(); if (!G.save.tip.move) this.teach(); }
   // 첫 출항에서만 짧게 가르친다
   teach() {
     const T = G.save.tip, tc = () => G.inp.touch; const ask = [[() => (tc() ? '화면 <b>왼쪽을 끌어</b> 배를 돌린다' : '<kbd>A</kbd><kbd>D</kbd> 로 배를 돌린다'), () => Math.abs(G.P.w) > 0.45, 1.2], [() => '적을 <b>옆구리</b>에 두면 대포가 저절로 쏜다', () => G.kills >= 3, 0], [() => (tc() ? '<b>충파</b> 단추로 들이받는다. 그동안은 맞지 않는다' : '<kbd>Space</kbd> 로 들이받는다. 그동안은 맞지 않는다'), () => G.stat.dash >= 1, 0], [() => '초록 <b>혼불</b>을 모으면 부적을 고른다', () => G.P.level >= 2, 0], [() => (tc() ? '용머리가 달아올랐다. <b>숨결</b> 단추를 누른다' : '용머리가 달아올랐다. <kbd>E</kbd> 로 불을 뿜는다'), () => G.stat.breath >= 1, 0, () => G.P.gauge >= 1]]; T.move = 1; save(); this.tq = ask; this.th = 0; this.tw = 2.8;
   }
   teachStep(dt) { if (!this.tq) return; if (G.mode !== 'play' || G.P.dead) { this.tip(null); this.tOn = 0; return; } if (this.tw > 0) { this.tw -= dt; return; } const q = this.tq[0]; if (!q) { this.tq = null; this.tip(null); return; } if (q[3] && !q[3]()) { if (this.tOn) { this.tip(null); this.tOn = 0; } return; } if (!this.tOn) { this.tOn = 1; this.tip(q[0]()); } if (q[1]()) { this.th += dt; if (this.th > (q[2] || 0.1)) { this.tq.shift(); this.tip(null); this.tOn = 0; this.th = 0; this.tw = 0.9; } } }
   // ---- 끝맺음
-  settle(win) { const S = G.save, k = DIFF[G.diff].coin * (1 + (G.P.S.coin - 1)); let c = Math.round((G.coins + G.kills * 0.05 + G.stat.bosses.length * 60 + (win ? 250 : 0)) * k) - (G.paid || 0); c = Math.max(0, c); G.paid = (G.paid || 0) + c; S.coins += c; if (!G.counted) { S.runs++; G.counted = 1; } if (win) S.wins++; for (const t in G.stat.kills) S.foes[t] = (S.foes[t] || 0) + G.stat.kills[t] - (G.kc?.[t] || 0); G.kc = { ...G.stat.kills }; const b = S.best; b.t = Math.max(b.t, G.runT); b.kills = Math.max(b.kills, G.kills); b.stage = Math.max(b.stage, G.stat.bosses.length); b.combo = Math.max(b.combo, G.stat.maxCombo); save(); return c; }
-  result(win) { const c = this.settle(win); this.hud.show(false); this.tip(null); this.diary.open(win, c); if (win && G.au) G.au.play('gong'); }
+  settle(win) { const S = G.save, k = DIFF[G.diff].coin * (1 + (G.P.S.coin - 1)); let c = Math.round((G.coins + G.kills * 0.05 + G.stat.bosses.length * 60 + (win ? 250 : 0)) * k) - (G.paid || 0); c = Math.max(0, c); G.paid = (G.paid || 0) + c; S.coins += c; if (!G.counted) { S.runs++; G.counted = 1; } if (win) S.wins++; for (const t in G.stat.kills) { const n = Math.max(0, G.stat.kills[t] - (G.kc[t] || 0)); S.foes[t] = (S.foes[t] || 0) + n; G.kc[t] = (G.kc[t] || 0) + n; } if (S.run) { Object.assign(S.run.g, { paid: G.paid, counted: 1 }); S.run.kc = { ...G.kc }; } const b = S.best; b.t = Math.max(b.t, G.runT); b.kills = Math.max(b.kills, G.kills); b.stage = Math.max(b.stage, G.stat.bosses.length); b.combo = Math.max(b.combo, G.stat.maxCombo); save(); return c; }
+  // 창이 닫히거나 화면이 끊길 때 여태 번 것을 챙긴다. 여러 번 불려도 두 번 주지 않는다
+  bank() { if (G.mode === 'play' || G.mode === 'pause' || G.mode === 'card') this.settle(false); }
+  result(win) { this.settle(win); const c = G.paid - (G.told || 0); G.told = G.paid; this.hud.show(false); this.tip(null); this.diary.open(win, c); if (win && G.au) G.au.play('gong'); }
   again() { this.wipe(() => { if (G.au) G.au.duck(0); this.diary.close(); startRun(G.diff); this.launch(); }); }
   deeper() { this.wipe(() => { this.diary.close(); G.loop++; G.win = 0; G.lvLock = false; G.P.inv = 3; G.mode = 'play'; startStage(G.loop * 3, false); G.cam.release(0); G.cam.shot = null; G.cam.rel = 0; G.cam.snap(); this.hud.show(true); }); }
   quit() { this.wipe(() => { this.settle(false); this.goHome(); }); }

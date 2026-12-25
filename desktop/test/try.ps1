@@ -1,5 +1,5 @@
 # 진짜 윈도우에서 해 보는 시험: 설치 창을 넘기며 깔고, 켜 보고, 지운다
-param([string]$Setup = (Get-ChildItem setup/*.exe | Select-Object -First 1).FullName)
+param([string]$Setup = (Get-ChildItem setup/*.exe | Select-Object -First 1).FullName, [switch]$Show)
 $ErrorActionPreference = 'Stop'; [Console]::OutputEncoding = [Text.Encoding]::UTF8
 $shots = Join-Path $PWD 'shots'; New-Item -ItemType Directory -Force $shots | Out-Null; $script:bad = 0
 Add-Type -AssemblyName System.Drawing, System.Windows.Forms
@@ -39,22 +39,28 @@ Next $h; Start-Sleep 1; Shot '2-폴더' $h; "        $([W]::Texts($h))"
 Next $h; Start-Sleep 2; Shot '3-까는중' $h
 $done = WaitFor 240 { if ([W]::Texts($h) -match '출항한다') { $true } }; Check '설치가 끝난다' $done "$([int]((Get-Date) - $t).TotalSeconds)초"; Start-Sleep 1; Shot '4-끝' $h; "        $([W]::Texts($h))"
 Next $h; $p = WaitFor 30 { Game | Where-Object MainWindowHandle -ne 0 }; Check '마침을 누르면 게임이 켜진다' $p
-Check '바탕 화면 바로가기' (Test-Path $desk); Check '시작 메뉴 바로가기' (Test-Path $menu); $sh = (New-Object -ComObject WScript.Shell); $ln = $sh.CreateShortcut($menu); Check '바로가기가 게임을 가리킨다' ($ln.TargetPath -eq "$dir\Gwiseon.exe") $ln.TargetPath
+Check '바탕 화면 바로가기' (Test-Path $desk); Check '시작 메뉴 바로가기' (Test-Path $menu); $sh = New-Object -ComObject Shell.Application; foreach ($l in $menu, $desk) { $t2 = $sh.NameSpace((Split-Path $l)).ParseName((Split-Path $l -Leaf)).GetLink.Path; Check '바로가기가 게임을 가리킨다' ($t2 -eq "$dir\Gwiseon.exe") $t2 }
 $r = Get-ItemProperty $key; Check '앱 목록에 오른다' ($r.DisplayName -eq '귀선') "$($r.DisplayName) $($r.DisplayVersion), $([int]($r.EstimatedSize / 1024)) MB"; $v = (Get-Item "$dir\Gwiseon.exe").VersionInfo; Check '실행 파일 정보' ($v.ProductName -eq '귀선') "$($v.FileDescription) $($v.ProductVersion)"
 Start-Sleep 25; Shot '5-켠뒤'; Check '켜 둔 채 버틴다' (Game) "프로세스 $(@(Game).Count)개"
 $q = Start-Process $Setup '/S' -PassThru -Wait; Check '켜 둔 채로는 덮어쓰지 않는다' ($q.ExitCode -eq 3) "나온 값 $($q.ExitCode)"
 Check '창을 닫으면 다 꺼진다' (CloseGame)
 
 '== 게임 안쪽'
-$env:GWISEON_QUERY = '?dev'; foreach ($round in 1, 2) { $g = Start-Process "$dir\Gwiseon.exe" '--remote-debugging-port=9333' -PassThru; node desktop/test/try.mjs $round $shots; Check "게임 시험 $round" ($LASTEXITCODE -eq 0); Check '끝내기 단추로 꺼진다' ([bool](WaitFor 20 { if (-not (Game)) { $true } })); Game | Stop-Process -Force -ErrorAction SilentlyContinue }; Remove-Item Env:GWISEON_QUERY
+function Round($n, $at) { $env:GWISEON_QUERY = '?dev'; [void](Start-Process "$at\Gwiseon.exe" '--remote-debugging-port=9333' -PassThru); Remove-Item Env:GWISEON_QUERY; node desktop/test/try.mjs $n $shots; Check "게임 시험 $n" ($LASTEXITCODE -eq 0) }
+Round 1 $dir; Check '끝내기 단추로 꺼진다' ([bool](WaitFor 20 { if (-not (Game)) { $true } }))
+Round 2 $dir; Check '싸우다 창을 닫아도 다 꺼진다' (CloseGame); Game | Stop-Process -Force -ErrorAction SilentlyContinue
 
 '== 지우기'
 Set-Content "$dir\남의파일.txt" 'x'; Start-Process "$dir\Uninstall.exe" '/S' -Wait; [void](WaitFor 40 { if (-not (Test-Path "$dir\Gwiseon.exe")) { $true } }); Start-Sleep 2
 Check '깐 파일이 다 사라진다' ((Get-ChildItem $dir -Recurse -Force | Measure-Object).Count -eq 1) ((Get-ChildItem $dir -Recurse -Force).Name -join ', '); Check '내가 둔 파일은 남는다' (Test-Path "$dir\남의파일.txt"); Check '바로가기도 사라진다' (-not (Test-Path $desk) -and -not (Test-Path $menu)); Check '앱 목록에서 빠진다' (-not (Test-Path $key)); Check '기록은 남는다' (Test-Path "$data\Local Storage"); Remove-Item "$dir\남의파일.txt"
 
 '== 조용히 다시 깔고, 기록까지 지우기'
-$q = Start-Process $Setup '/S' -PassThru -Wait; Check '조용히 깔린다' ($q.ExitCode -eq 0 -and (Test-Path "$dir\Gwiseon.exe") -and (Test-Path $desk))
+$dir = "$env:LOCALAPPDATA\Programs\내 게임\귀선"; $q = Start-Process $Setup "/S /D=$dir" -PassThru -Wait; Check '한글 폴더에도 조용히 깔린다' ($q.ExitCode -eq 0 -and (Test-Path "$dir\Gwiseon.exe") -and (Test-Path $desk)) $dir
+Round 3 $dir; Check '끝내기 단추로 꺼진다' ([bool](WaitFor 20 { if (-not (Game)) { $true } })); Game | Stop-Process -Force -ErrorAction SilentlyContinue
 Start-Process "$dir\Uninstall.exe"; $h = Win '귀선'; Check '지우기 창이 열린다' $h; Start-Sleep 1; Shot '6-지우기' $h; "        $([W]::Texts($h))"; Next $h
 $m = WaitFor 60 { $x = [W]::Find('#32770', '귀선'); if ($x -ne [IntPtr]::Zero -and [W]::Texts($x) -match '기록') { $x } }; Check '기록을 지울지 묻는다' $m; if ($m) { Start-Sleep -Milliseconds 600; Shot '7-기록' $m; "        $([W]::Texts($m))"; [void][W]::PostMessage($m, 0x111, [IntPtr]6, [IntPtr]::Zero) }
 [void](WaitFor 30 { if (-not (Test-Path $dir) -and -not (Test-Path $data)) { $true } }); Check '폴더째 깨끗이 사라진다' (-not (Test-Path $dir)); Check '기록도 지워진다' (-not (Test-Path $data))
+# 찍은 화면을 작게 줄여 기록에 남긴다. 그림 파일을 따로 받지 않아도 눈으로 볼 수 있게
+if ($Show) { $jpg = [Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object MimeType -eq 'image/jpeg'; $q = New-Object Drawing.Imaging.EncoderParameters 1; $q.Param[0] = New-Object Drawing.Imaging.EncoderParameter ([Drawing.Imaging.Encoder]::Quality), 78L
+  foreach ($f in Get-ChildItem $shots/*.png) { $i = [Drawing.Image]::FromFile($f.FullName); $k = [Math]::Min(1, 1000 / $i.Width); $b = New-Object Drawing.Bitmap $i, ([int]($i.Width * $k)), ([int]($i.Height * $k)); $m = New-Object IO.MemoryStream; $b.Save($m, $jpg, $q); $t = [Convert]::ToBase64String($m.ToArray()); "@@그림 $($f.BaseName)"; for ($o = 0; $o -lt $t.Length; $o += 6000) { '@@' + $t.Substring($o, [Math]::Min(6000, $t.Length - $o)) }; '@@끝'; $i.Dispose(); $b.Dispose() } }
 if ($script:bad) { "실패 $($script:bad)개"; exit 1 } else { '모두 통과'; exit 0 }

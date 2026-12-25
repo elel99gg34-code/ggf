@@ -7,11 +7,12 @@ import { begin, end, put } from './assets.js';
 import { updateLoot, drawLoot, updateDebris, drawDebris, drawIsles, updateHaz, updateIsles, dropItem, gainXp } from './world.js';
 import { updateEnemies, drawEnemies, updateBullets, drawBullets } from './enemies.js';
 import { updateShots, drawShots, drawWeapons, fireAll } from './weapons.js';
-import { newLoadout, rollCards, rollChest, takeCard } from './cards.js';
+import { newLoadout, rollCards, rollChest, takeCard, applyStats, WEAPONS } from './cards.js';
 import { Director, STAGES } from './director.js';
 import { vortexStep } from './boss.js';
 import { clamp, damp, lerp, rnd, TAU, smooth, ease, dist2 } from '../core/math.js';
 import { bot } from './bot.js';
+import { save } from '../core/save.js';
 
 export const DIFF = [
   { n: '순풍', h: '順風', hp: 0.72, dmg: 0.62, rate: 0.85, coin: 0.8, t: '바람이 등을 민다. 처음이라면 이쪽' }, { n: '격랑', h: '激浪', hp: 1, dmg: 1, rate: 1, coin: 1, t: '거친 물살. 제대로 된 해전' }, { n: '필사즉생', h: '必死則生', hp: 1.4, dmg: 1.45, rate: 1.22, coin: 1.6, t: '죽고자 하면 살 것이다' },
@@ -23,10 +24,18 @@ export function clearWorld(all = true) {
   for (const e of G.en) if (e.dispose) e.dispose(); G.en.length = 0; G.shots.length = 0; G.bul.length = 0; G.haz.length = 0; G.timers.length = 0; if (all) { G.souls.length = 0; G.picks.length = 0; } G.debris.length = 0; G.wrecks.length = 0; G.isles.length = 0; G.icx = NaN; G.boss = null; Waves.vortex.d = 0; Waves.vortex.tgt = 0; G.dark = 0; G.dir.shr = null; if (G.E) G.E.surf.clear();
 }
 export function startRun(diff = 1) {
-  clearWorld(); G.D = DIFF[diff]; G.diff = diff; G.stat = newStat(); G.kills = 0; G.coins = 0; G.combo = 0; G.runT = 0; G.stage = 0; G.loop = 0; G.over = 0; G.win = 0; G.dying = 0; G.seed = Math.floor(rnd(1e6)); G.isleP = 0.3; newLoadout(); G.P.reset(); G.P.hp = G.P.S.hp; G.P.dashN = G.P.S.ramN; G.E.fx.gray = 0; G.lvLock = false; G.cardQ = 0; G.paid = 0; G.counted = 0; G.kc = {}; G.stageT = 0; G.flash = 0; G.slowT = 0; G.slow = 1; G.hs = 0; G.grayT = 0; G.blurT = 0; G.inp && G.inp.clear();
+  clearWorld(); if (G.save) delete G.save.run; G.told = 0; G.D = DIFF[diff]; G.diff = diff; G.stat = newStat(); G.kills = 0; G.coins = 0; G.combo = 0; G.runT = 0; G.stage = 0; G.loop = 0; G.over = 0; G.win = 0; G.dying = 0; G.seed = Math.floor(rnd(1e6)); G.isleP = 0.3; newLoadout(); G.P.reset(); G.P.hp = G.P.S.hp; G.P.dashN = G.P.S.ramN; G.E.fx.gray = 0; G.lvLock = false; G.cardQ = 0; G.paid = 0; G.counted = 0; G.kc = {}; G.stageT = 0; G.flash = 0; G.slowT = 0; G.slow = 1; G.hs = 0; G.grayT = 0; G.blurT = 0; G.inp && G.inp.clear();
+}
+// 둘째 바다부터는 들어설 때의 배를 적어 둔다. 창을 닫거나 화면이 끊겨도 그 바다 어귀에서 잇는다
+const LOG = ['diff', 'stage', 'loop', 'runT', 'kills', 'coins', 'paid', 'told', 'counted'], SHIP = ['ramLv', 'brLv', 'level', 'xp', 'hp', 'gauge', 'revived', 'rr'];
+const pick = (o, K) => Object.fromEntries(K.map((k) => [k, o[k] || 0]));
+function moor() { if (!G.save || (G.bot && !G.botUi)) return; const P = G.P; G.save.run = JSON.parse(JSON.stringify({ g: pick(G, LOG), p: pick(P, SHIP), wp: P.wp.map((w) => pick(w, ['id', 'lv', 'evo'])), ps: P.ps.map((p) => pick(p, ['id', 'lv'])), stat: G.stat, kc: G.kc })); save(); }
+const unmoor = () => { if (G.save && G.save.run) { delete G.save.run; save(); } };
+export function sailOn(r) {
+  startRun(r.g.diff); const P = G.P; Object.assign(G, r.g); G.stat = { ...newStat(), ...r.stat }; G.kc = { ...r.kc }; Object.assign(P, r.p); P.wp = r.wp.map((w) => ({ ...w, t: 0 })); P.ps = r.ps.map((p) => ({ ...p })); if (!P.wp.length || P.wp.some((w) => !WEAPONS[w.id])) throw new Error('적어 둔 배를 읽지 못했다'); applyStats(); P.hp = clamp(r.p.hp, 1, P.S.hp); P.dashN = P.S.ramN;
 }
 export function startStage(i, quick = false) {
-  const S = STAGES[i % 3]; G.stage = i; G.stageT = 0; clearWorld(false); G.isleP = [0.30, 0.26, 0.30][i % 3]; setPal(S.pal, quick ? 0 : 2.5); G.P.inv = 2.5; G.dir.on = false; if (G.au) G.au.music(S.mus); G.ui.stage(S, i); after(quick ? 1.2 : 3.2, () => { if (!G.over) G.dir.start(i); });
+  const S = STAGES[i % 3]; G.stage = i; G.stageT = 0; clearWorld(false); G.isleP = [0.30, 0.26, 0.30][i % 3]; setPal(S.pal, quick ? 0 : 2.5); G.P.inv = 2.5; G.dir.on = false; if (G.au) G.au.music(S.mus); G.ui.stage(S, i); after(quick ? 1.2 : 3.2, () => { if (!G.over) G.dir.start(i); }); if (i > 0) moor();
 }
 G.levelUp = () => { sfx('level'); G.fx.glow(2, G.P.x, 4, G.P.z, 0, 0, 0, 0.7, 4, 22, [2, 1.5, 0.5]); G.cardQ++; };
 function openCards() { G.cardQ--; const L = rollCards(3); if (G.bot && !G.botUi) { takeCard(bot.pick(L)); return; } G.mode = 'card'; G.ui.cards(L); }
@@ -37,8 +46,8 @@ G.bossShow = (e, S) => { G.ui.boss(e); if (G.bot && !G.botUi) return; G.lvLock =
 G.bossDown = (e) => { G.stat.bosses.push(e.T.name); G.ui.boss(null); if (G.au) G.au.music('calm'); G.ui.kill(e.T); G.P.inv = 9; G.dir.on = false; if (e.serp && G.dir.i % 3 === 2) return; after(6.5, () => { for (const s of G.souls) s.m = 0.01; for (const s of G.picks) if (s.k === 'coin') s.m = 0.01; }); after(10.5, () => nextSea()); };
 function nextSea() { if (G.over) return; if (G.mode === 'card' || G.cardQ > 0 || G.picks.some((p) => p.k === 'chest')) { for (const p of G.picks) if (p.k === 'chest') p.m = Math.max(p.m, 0.01); after(0.6, nextSea); return; } const i = G.dir.i + 1; G.boss = null; G.P.heal(G.P.S.hp * 0.35); G.ui.wipe(() => { startStage(i, false); setPal(STAGES[i % 3].pal, 0); G.cam.snap(); }); }
 // 흑룡이 쓰러진 뒤
-G.ending = () => { G.lvLock = true; G.dark = 0; G.boss = null; G.win = 1; G.flash = 2.2; for (const s of G.souls) s.m = 0.01; sfx('gong'); setPal('dawn', 6); if (G.au) G.au.music('dawn'); G.P.inv = 99; G.dir.on = false; if (G.bot) { G.mode = 'over'; return; } after(2.2, () => G.ui.ending()); };
-G.gameOver = () => { const P = G.P; if (P.dead) return; P.dead = true; P.hp = 0; G.over = 1; G.dying = 0.001; slowmo(0.22, 1.6); hitstop(0.15); shake(1); sfx('sink'); G.bul.length = 0; if (G.au) G.au.music('dirge'); G.ui.boss(null); for (let i = 0; i < 11; i++) after(i * 0.17, () => { const q = P.toW(rnd(-4, 4), rnd(2, 7), rnd(-10, 10)); G.fx.explode(q.x, q.y, q.z, rnd(0.9, 2)); sfx('boom', { vol: 0.7, rate: rnd(0.7, 1.1) }); shake(0.3); }); after(3.4, () => { G.mode = 'over'; if (!G.bot) G.ui.result(false); }); };
+G.ending = () => { unmoor(); G.lvLock = true; G.dark = 0; G.boss = null; G.win = 1; G.flash = 2.2; for (const s of G.souls) s.m = 0.01; sfx('gong'); setPal('dawn', 6); if (G.au) G.au.music('dawn'); G.P.inv = 99; G.dir.on = false; if (G.bot) { G.mode = 'over'; return; } after(2.2, () => G.ui.ending()); };
+G.gameOver = () => { const P = G.P; if (P.dead) return; unmoor(); P.dead = true; P.hp = 0; G.over = 1; G.dying = 0.001; slowmo(0.22, 1.6); hitstop(0.15); shake(1); sfx('sink'); G.bul.length = 0; if (G.au) G.au.music('dirge'); G.ui.boss(null); for (let i = 0; i < 11; i++) after(i * 0.17, () => { const q = P.toW(rnd(-4, 4), rnd(2, 7), rnd(-10, 10)); G.fx.explode(q.x, q.y, q.z, rnd(0.9, 2)); sfx('boom', { vol: 0.7, rate: rnd(0.7, 1.1) }); shake(0.3); }); after(3.4, () => { G.mode = 'over'; if (!G.bot) G.ui.result(false); }); };
 
 // ---------------- 한 걸음
 export function sim(dt) {

@@ -1,5 +1,6 @@
-// 켜진 데스크톱판에 붙어서 안쪽을 살핀다.  node try.mjs <1|2> <그림 폴더>
-import { chromium } from 'playwright-core'; import path from 'node:path';
+// 켜진 데스크톱판에 붙어서 안쪽을 살핀다.  node try.mjs <1|2|3> <그림 폴더>
+// 1: 처음 켜고 싸운다  2: 이어서 하다가 창이 닫힌다  3: 한글 폴더에서 켜고, 그래픽 프로세스가 죽어도 되살아난다
+import { chromium } from 'playwright-core'; import path from 'node:path'; import { execFileSync } from 'node:child_process';
 const [,, round, out] = process.argv; let bad = 0; const check = (n, ok, m = '') => { console.log(`  ${ok ? '통과' : '실패'}  ${n}  ${m}`); if (!ok) bad++; }, wait = (ms) => new Promise((r) => setTimeout(r, ms)); const t0 = Date.now();
 let b = null; for (let i = 0; i < 80 && !b; i++) { try { b = await chromium.connectOverCDP('http://127.0.0.1:9333'); } catch { await wait(400); } } if (!b) { console.log('  실패  게임에 붙지 못했다'); process.exit(1); }
 const c = b.contexts()[0]; let p; for (let i = 0; i < 40 && !(p = c.pages()[0]); i++) await wait(250); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); }); const E = (f, a) => p.evaluate(f, a), until = async (f, s, a) => { for (let i = 0; i < s * 4; i++) { if (await E(f, a).catch(() => false)) return true; await wait(250); } return false; }, shot = (n) => p.screenshot({ path: path.join(out, n + '.png') }).catch((e) => console.log('  그림 실패', e.message.slice(0, 80)));
@@ -10,6 +11,11 @@ if (round === '1') {
   check('처음엔 전체 화면', s.full); await wait(1500); await shot('8-표제');
   await E(() => { window.desktop.full(false); }); await wait(2500); check('창으로 바뀐다', !(await E(() => window.desktop.isFull())), JSON.stringify(await E(() => [innerWidth, innerHeight])));
   await E(() => { __G.save.intro = 1; __G.save.tip = { move: 1, dash: 1, breath: 1, soul: 1 }; __G.ui.start(1); }); check('출항한다', await until(() => __G.mode === 'play' && !__G.ui.wp, 60)); await E(() => { __G.bot = 1; __G.god = 1; __G.botUi = 1; }); const a = await E(() => [__G.runT, performance.now()]); await wait(9000); const z = await E(() => [__G.runT, performance.now(), __G.kills]); check('싸움이 돌아간다', z[0] > a[0], `게임 시간 ${(z[0] - a[0]).toFixed(1)}초 / 실제 ${((z[1] - a[1]) / 1000).toFixed(1)}초`); await shot('9-싸움');
-  await E(async () => { __G.save.coins = 777; (await import('/src/core/save.js')).save(); });
-} else { check('기록이 이어진다', s.coins === 777, `엽전 ${s.coins}`); check('창 모드를 기억한다', !s.full); }
-check('오류 없음', !errs.length, errs.slice(0, 4).join(' / ').slice(0, 500)); await E(() => { if (__G.mode !== 'title') __G.ui.home(); }); await until(() => __G.mode === 'title' && !__G.ui.wp, 30); await E(() => { [...document.querySelectorAll('#title .mn button')].find((x) => x.textContent === '끝내기').click(); }).catch(() => {}); await wait(300); process.exit(bad ? 1 : 0);
+  await E(() => { __G.save.coins = 777; __dev.G.startStage(1); }); await wait(300); check('둘째 바다부터 배를 적어 둔다', await E(() => __G.save.run.g.stage === 1));
+} else if (round === '2') {
+  check('기록이 이어진다', s.coins === 777, `엽전 ${s.coins}`); check('창 모드를 기억한다', !s.full); check('이어서 단추가 뜬다', /이어서\s+뇌우해 어귀/.test(await E(() => __G.ui.menus.go.innerText))); await E(() => __G.ui.menus.go.click()); check('이어서 떠난다', await until(() => __G.mode === 'play' && !__G.ui.wp && __G.stage === 1, 60)); await until(() => __G.en.length > 0, 60); await shot('10-이어서'); await E(() => { __G.coins += 1000; window.__hold = 1; });
+} else {
+  check('싸우다 닫아도 번 것이 남는다', s.coins >= 1777, `엽전 ${s.coins}`); await E(() => { window.__ready = 0; }); execFileSync('powershell', ['-NoProfile', '-Command', "Get-CimInstance Win32_Process -Filter \"Name='Gwiseon.exe'\" | Where-Object CommandLine -match 'type=gpu-process' | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }"]);
+  check('화면이 끊긴 것을 알아챈다', await until(() => /끊겨/.test(document.querySelector('#boot')?.innerText || ''), 10)); await shot('11-끊긴뒤'); check('되살아난다', await until(() => !!window.__ready && !__G.E.r.getContext().isContextLost(), 90)); await wait(1500); await shot('12-되살아남');
+}
+check('오류 없음', !errs.length, errs.slice(0, 4).join(' / ').slice(0, 500)); if (round === '2') process.exit(bad ? 1 : 0); await E(() => { if (__G.mode !== 'title') __G.ui.home(); }); await until(() => __G.mode === 'title' && !__G.ui.wp, 30); await E(() => { [...document.querySelectorAll('#title .mn button')].find((x) => x.textContent === '끝내기').click(); }).catch(() => {}); await wait(300); process.exit(bad ? 1 : 0);

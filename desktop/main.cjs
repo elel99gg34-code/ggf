@@ -10,6 +10,7 @@ app.setName('Gwiseon'); app.setPath('userData', path.join(app.getPath('appData')
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 app.commandLine.appendSwitch('force_high_performance_gpu'); // 노트북에서도 외장 그래픽으로
 app.commandLine.appendSwitch('ignore-gpu-blocklist'); app.commandLine.appendSwitch('enable-unsafe-swiftshader'); // 드라이버가 낡아도 일단 열리게
+app.commandLine.appendSwitch('disable-domain-blocking-for-3d-apis'); // 그래픽 장치가 한 번 끊겨도 다시 열 수 있게
 for (const k of ['disable-background-networking', 'disable-component-update', 'disable-domain-reliability', 'no-pings']) app.commandLine.appendSwitch(k); // 밖으로 나가는 통신은 하나도 없다
 protocol.registerSchemesAsPrivileged([{ scheme: 'gwiseon', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, codeCache: true } }]);
 
@@ -43,7 +44,7 @@ if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
   app.whenReady().then(() => {
-    Menu.setApplicationMenu(null); const S = session.defaultSession; S.setPermissionRequestHandler((_, __, ok) => ok(false)); S.setSpellCheckerEnabled(false); S.webRequest.onBeforeRequest((d, ok) => ok({ cancel: !/^(gwiseon|blob|data|devtools):/.test(d.url) }));
+    Menu.setApplicationMenu(null); const S = session.defaultSession; S.setPermissionRequestHandler((_, __, ok) => ok(false)); S.setSpellCheckerLanguages([]); S.setSpellCheckerEnabled(false); S.setSpellCheckerDictionaryDownloadURL(ORIGIN + '/none/'); /* 맞춤법 사전을 받으러 나가지 않게 */ S.webRequest.onBeforeRequest((d, ok) => ok({ cancel: !/^(gwiseon|blob|data|devtools):/.test(d.url) }));
     protocol.handle('gwiseon', async (req) => {
       const file = path.normalize(path.join(GAME, decodeURIComponent(new URL(req.url).pathname))); if (!file.startsWith(GAME + path.sep)) return new Response('', { status: 403 });
       try { return new Response(await fs.promises.readFile(file), { headers: { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', 'content-security-policy': CSP, 'cache-control': 'no-cache' } }); } catch { return new Response('', { status: 404 }); }

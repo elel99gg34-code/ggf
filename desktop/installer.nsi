@@ -241,6 +241,13 @@ Function .onInit
     SetErrorLevel 2
     Quit
   ${EndIf}
+  ; 예전에 깐 폴더를 불러오면 끝에 \ 가 붙는다
+  StrLen $0 $INSTDIR
+  StrCpy $1 $INSTDIR "" -1
+  ${If} $0 > 3
+  ${AndIf} $1 == "\"
+    StrCpy $INSTDIR $INSTDIR -1
+  ${EndIf}
 FunctionEnd
 
 Function DesktopLink

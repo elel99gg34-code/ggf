@@ -35,7 +35,7 @@ jobs:
         with: { name: Gwiseon-Setup, path: setup }
       - run: npm install --no-audit --no-fund --no-save playwright-core@1.66.1
         working-directory: desktop
-      - run: ./desktop/test/try.ps1
+      - run: ./desktop/test/try.ps1 -Show
         shell: pwsh
       - uses: actions/upload-artifact@v7
         if: always()
