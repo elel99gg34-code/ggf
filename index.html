@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>맞수</title>
+<meta name="claude:search" content="맞수: 브라우저에서 바로 하는 1인칭 총게임. 탈을 쓴 봇 여덟 명과 1대1로 붙어 먼저 5라운드를 따내는 도장깨기, 3대3까지 되는 팀전, 연습장이 있다. 주무기, 보조무기, 근접무기, 도구 16종 중 네 개를 골라 들고 인쇄골목, 목욕탕, 컨테이너 부두에서 싸운다.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#14110f">
+<link rel="preload" href="assets/fonts/bhs.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="view" aria-label="게임 화면" tabindex="-1"></canvas>
+
+<div id="hud" hidden>
+  <div id="cross"><i></i><i></i><i></i><i></i><b></b></div>
+  <svg id="scope" viewBox="-100 -100 200 200" aria-hidden="true"><path d="M-88 0H-8M8 0H88M0 8V88M0-88V-8" /><path class="t" d="M-60-2.4V2.4M-45-2.4V2.4M-30-2.4V2.4M30-2.4V2.4M45-2.4V2.4M60-2.4V2.4M-2.4 15H2.4M-2.4 30H2.4M-2.4 45H2.4M-2.4 60H2.4" /><circle r=".7" /></svg>
+  <svg id="mark" viewBox="-20 -20 40 40" aria-hidden="true"><path d="M-14-14L-6-6M14-14L6-6M-14 14L-6 6M14 14L6 6" /></svg>
+  <div id="dirs"></div><div id="pops"></div>
+  <div id="foe" hidden><span></span><em><i></i></em></div>
+  <div id="top"><div class="side b"><span class="nm">나</span><span class="al"></span><b class="sc">0</b></div><div id="time">1:30</div><div class="side r"><b class="sc">0</b><span class="al"></span><span class="nm"></span></div></div>
+  <ol id="feed"></ol>
+  <div id="hp"><b>100</b><div><i></i><u></u></div></div>
+  <div id="arms"><div id="ammo"><b>30</b><span>30</span></div><div id="wname"></div><div id="slots"></div></div>
+  <div id="call"><b></b><span></span></div>
+  <div id="hint"></div>
+  <div id="replay" hidden><b>결정타</b><span></span></div>
+</div>
+
+<div id="touch" hidden>
+  <div id="stick"><i></i></div>
+  <button data-t="fire" class="fire">발사</button><button data-t="ads">조준</button><button data-t="jump">점프</button><button data-t="crouch">숙이기</button><button data-t="reload">장전</button><button data-t="pause" aria-label="일시정지"><i></i><i></i></button>
+</div>
+
+<div id="vs" hidden></div>
+<main id="ui"></main>
+<div id="boot"><div class="l"></div><div class="r"></div><h1>맞수</h1><p id="bootmsg">탈 고르는 중</p><div id="bar"><i></i></div></div>
+<noscript>이 게임은 자바스크립트가 있어야 돌아가.</noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

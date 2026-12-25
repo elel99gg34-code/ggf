@@ -1,0 +1,15 @@
+<!DOCTYPE html><meta charset=utf-8><style>html,body{margin:0;height:100%;background:#000}canvas{width:100vw;height:100vh;display:block}</style><canvas id=c></canvas>
+<script type=importmap>{"imports":{"three":"/vendor/three/three.module.min.js"}}</script>
+<script type=module>
+// headless bot-vs-bot: ?m=map&a=skill&al=loadout&b=rival id&n=matches  -> window.out ; &shot=seconds,.. renders a contact sheet instead
+import {Gfx} from '/js/gfx/render.js';import {Game} from '/js/game/game.js';import {rival} from '/js/game/rivals.js';
+const q=new URLSearchParams(location.search),G=(k,d)=>q.get(k)??d;window.out={err:null};
+try{ const g=new Gfx(document.getElementById('c'));g.setQuality(G('q','low'));g.resize(innerWidth,innerHeight);const ev={};const hud=new Proxy({},{get:(t,k)=>(...a)=>{ev[k]=(ev[k]||0)+1;if(k==='feed'){const [,v,f,s,h]=a;kills.push([+game.t.toFixed(1),f?.name||'-',v.name,s,h?'H':'']);}}});const kills=[];const game=window.game=new Game(g,hud);game.set.shake=0;
+const ids=G('b','choraengi').split(','),foes=ids.map(id=>rival(id));const t0=performance.now();await game.loadWorld(G('m',foes[0].map));const t1=performance.now();const nav=game.needNav();const t2=performance.now();
+const o={mode:'duel',map:G('m',foes[0].map),foes,load:G('al','haetae,songgot,hwando,suryutan').split(','),auto:q.has('hum')?{}:{skill:+G('a',.5),style:{}}};
+const shots=G('shot',''),stats=[];const inp={look:{x:0,y:0},cmd:{}};
+if(!shots){ for(let m=0;m<+G('n',1);m++){await game.begin(o);let T=0,air=0,stuckT=0,lp=game.actors.map(a=>a.pos.clone()),dur=[],fell=0,maxStuck=0;while(game.state!=='result'&&T<900){game.update(1/60,inp);T+=1/60;if(game.state==='live')game.actors.forEach((a,i)=>{if(a.pos.y<-2)fell++;if(isNaN(a.pos.x))throw new Error('NaN pos '+a.name);});if(T>game._last+0)0;}
+ stats.push({score:[...game.score],T:Math.round(T),rounds:game.round,acc:game.actors.map(a=>[a.name,a.stat.k,Math.round(a.stat.dmg),a.stat.hs]),fell,replay:ev.replay||0});await new Promise(r=>setTimeout(r));} }
+window.out={load:Math.round(t1-t0),nav:Math.round(t2-t1),nodes:nav.n.length,good:nav.good.length,stats,kills,ev};
+}catch(e){console.error(e.stack||e);window.out.err=String(e.stack||e);}window.ready=true;
+</script>
